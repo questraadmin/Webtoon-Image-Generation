@@ -1,0 +1,1 @@
+export const setTimeout = (ms, value, { signal } = {}) => new Promise((ok, no) => { const t = globalThis.setTimeout(() => ok(value), ms); signal?.addEventListener("abort", () => { clearTimeout(t); no(signal.reason); }); });

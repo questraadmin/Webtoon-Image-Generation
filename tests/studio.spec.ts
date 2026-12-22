@@ -1,0 +1,325 @@
+import { execFileSync } from "node:child_process";
+import { expect, test, type Page } from "@playwright/test";
+import { picture } from "./fixture.ts";
+
+const problems: string[] = [];
+test.beforeEach(async ({ page, baseURL }) => {
+  problems.length = 0;
+  page.on("pageerror", e => problems.push(e.message));
+  page.on("console", m => { if (m.type() === "error" && !/40[0-9]/.test(m.text())) problems.push(m.text()); });
+  await page.route("**/*", r => { const u = new URL(r.request().url()); if (u.origin === baseURL || u.protocol === "blob:") return r.continue(); problems.push("Left this computer: " + u.origin); return r.abort(); });
+});
+test.afterEach(() => { expect(problems).toEqual([]); });
+
+const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+const file = (name: string, w = 800, h = 1000) => ({ name, mimeType: "image/png", buffer: picture(w, h) });
+async function choose(page: Page, click: () => Promise<void>, files: ReturnType<typeof file>[]) { const wait = page.waitForEvent("filechooser"); await click(); await (await wait).setFiles(files); }
+const item = (page: Page, name: RegExp) => page.locator(".panel-hit").and(page.getByRole("group", { name }));
+
+test("the whole creator journey", async ({ page }, info) => {
+  const shot = (name: string) => page.screenshot({ path: info.outputPath(name + ".png") });
+  await page.goto("/");
+  await shot("01-first-visit");
+  // 1. Create an original project from an idea
+  await page.getByLabel("Your story idea").fill("A clockmaker finds a door that only opens at 3:07 in the morning.");
+  await button(page, "Start").click();
+
+  // 2, 4. Develop the story with the partner; suggestions wait for approval
+  const partner = page.getByRole("region", { name: "Creative partner" });
+  await expect(partner.getByText("Offline helper")).toBeVisible();
+  await expect(page.locator(".tile")).toHaveCount(0);
+  await partner.getByRole("button", { name: "Keep", exact: true }).click();
+  await expect(page.locator(".tile")).toHaveCount(1);
+  const say = async (text: string) => { await partner.getByRole("textbox", { name: "Message" }).fill(text); await partner.getByRole("textbox", { name: "Message" }).press("Enter"); await expect(partner.getByRole("textbox", { name: "Message" })).toHaveValue(""); };
+  await say("The hero is a quiet clockmaker named Ines. She counts seconds when she is afraid.");
+  await partner.getByRole("button", { name: "Keep", exact: true }).click();
+  const ines = page.getByRole("region", { name: "Characters" }).locator(".tile");
+  await ines.getByRole("button", { name: "Options for Ines" }).click();
+  await page.getByRole("menuitem", { name: "Make canon" }).click();
+  await expect(ines.getByText("Canon")).toBeVisible();
+
+  // 5. Develop a scene and connect it to canon
+  await button(page, "Add scene").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("The door at 3:07");
+  await dialog.getByLabel(/What happens/).fill("Rain runs down the window of a narrow workshop. Ines winds the last clock.\n“One more minute.”\nThe second hand stops.\nSuddenly a door opens in the bare wall!");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  const scene = page.locator(".tile").filter({ hasText: "The door at 3:07" });
+  await scene.getByRole("button", { name: /^Open/ }).click();
+  await dialog.getByLabel("Connect to").selectOption({ label: "Ines" });
+  await dialog.getByLabel("Relationship").fill("appears in");
+  await dialog.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(dialog.getByText(", appears in")).toBeVisible();
+  await button(page, "Close").click();
+  // Changing canon flags the scene and leaves its words alone
+  await ines.getByRole("button", { name: /^Open/ }).click();
+  await dialog.getByLabel(/Who they are/).fill("A quiet clockmaker who counts seconds aloud when she is afraid.");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(scene.getByText("Check this")).toBeVisible();
+  await shot("02-story-map");
+
+  // 3. References: import, approve, replace, recover
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "References" }).click();
+  const owner = page.locator(".ref-owner").filter({ hasText: "Ines" });
+  await choose(page, () => owner.getByRole("button", { name: "Add pictures" }).click(), [file("Ines front.png", 400, 600)]);
+  await owner.getByRole("button", { name: "Open Ines front" }).click();
+  await dialog.getByRole("button", { name: "Approve" }).click();
+  await expect(dialog.getByRole("button", { name: "Remove approval" })).toBeVisible();
+  await expect(dialog.getByLabel(/May be sent/)).not.toBeChecked();
+  await choose(page, () => dialog.getByRole("button", { name: "Replace" }).click(), [file("Ines v2.png", 500, 600)]);
+  await expect(owner.getByText("Not approved")).toBeVisible();
+  await owner.getByRole("button", { name: "Open Ines front" }).click();
+  await expect(dialog.getByText("Earlier pictures")).toBeVisible();
+  await dialog.getByRole("button", { name: "Approve" }).click();
+  await shot("03-reference");
+  await button(page, "Close").click();
+
+  // 6. Scene to visual sequence
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Story Map" }).click();
+  await scene.getByRole("button", { name: "Split into pictures" }).click();
+  await expect(page.locator(".panel-hit")).toHaveCount(4);
+  await expect(page.locator(".letter-hit")).toHaveCount(1);
+  await saved(page);
+
+  // 7, 8. Draw placeholder takes, compare, use, approve, reject
+  await item(page, /^Picture 1/).click();
+  await page.getByRole("tab", { name: "Draw" }).click();
+  await expect(page.getByText("No image service is connected yet")).toBeVisible();
+  await expect(page.getByText("Sharing 1 picture and 1 fact")).toBeVisible();
+  await button(page, "Draw 2 takes").click();
+  await expect(page.locator(".job").getByText("Drawing…")).toBeVisible();
+  await expect(page.locator(".takes li")).toHaveCount(2);
+  await button(page, "Preview Take 2").click();
+  await expect(page.getByText("Previewing a take")).toBeVisible();
+  await page.locator(".takes li").nth(1).getByRole("button", { name: "Use" }).click();
+  await page.locator(".takes li").nth(1).getByRole("button", { name: "Approve" }).click();
+  await page.locator(".takes li").nth(0).getByRole("button", { name: "Reject" }).click();
+  await expect(item(page, /approved$/)).toHaveCount(1);
+  await shot("04-workshop-draw");
+  // Import real artwork into the second picture
+  await item(page, /^Picture 2/).click();
+  await choose(page, () => page.getByRole("toolbar", { name: "Picture" }).getByRole("button", { name: "Import" }).click(), [file("winding.png")]);
+  await expect(item(page, /^Picture 2/).locator("img")).toBeVisible();
+  await expect(page.locator(".takes li")).toHaveCount(1);
+  // Mark an area: it becomes the next request, and the picture in use is untouched
+  await page.getByRole("toolbar", { name: "Picture" }).getByRole("button", { name: "Mark area" }).click();
+  const second = item(page, /^Picture 2/), area = (await second.boundingBox())!;
+  await page.mouse.move(area.x + 40, area.y + 60); await page.mouse.down(); await page.mouse.move(area.x + 160, area.y + 160, { steps: 4 }); await page.mouse.up();
+  await expect(page.getByText("Change the marked area")).toBeVisible();
+  await button(page, "Draw 2 takes").click();
+  await expect(page.locator(".takes li")).toHaveCount(3);
+  await expect(second.locator("img")).toBeVisible();
+
+  // 9. Dialogue and inner thought
+  const speech = page.locator(".letter-hit").first();
+  await speech.dblclick();
+  await page.getByLabel("Lettering text").fill("Just one more minute.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("group", { name: "Lettering: Just one more minute." })).toBeVisible();
+  await item(page, /^Picture 3/).click();
+  await button(page, "Lettering").click();
+  await page.getByRole("menuitem", { name: "Inner thought" }).click();
+  await page.getByLabel("Lettering text").fill("Fifty-eight. Fifty-nine.");
+  await page.keyboard.press("Escape");
+
+  // 10. Move, resize, space, undo
+  await item(page, /^Picture 3/).click();
+  await page.getByRole("tab", { name: "Edit" }).click();
+  const space = page.getByLabel("Space above", { exact: true }), before = await space.inputValue();
+  const grip = (await page.getByRole("button", { name: /^Space above,/ }).boundingBox())!;
+  await page.mouse.move(grip.x + 10, grip.y + 8); await page.mouse.down(); await page.mouse.move(grip.x + 10, grip.y + 68, { steps: 6 }); await page.mouse.up();
+  expect(Number(await space.inputValue())).toBeGreaterThan(Number(before) + 60);
+  await page.keyboard.press("Control+z");
+  await expect(space).toHaveValue(before);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(space).not.toHaveValue(before);
+  const third = item(page, /^Picture 3/), height = page.getByLabel("Height", { exact: true }), was = Number(await height.inputValue());
+  await third.locator(".grip.s").scrollIntoViewIfNeeded();
+  const edge = (await third.locator(".grip.s").boundingBox())!;
+  await page.mouse.move(edge.x + 5, edge.y + 5); await page.mouse.down(); await page.mouse.move(edge.x + 5, edge.y + 50, { steps: 4 }); await page.mouse.up();
+  expect(Number(await height.inputValue())).toBeGreaterThan(was + 40);
+  await page.getByLabel("Effect").selectOption("speed");
+  await saved(page);
+  await shot("05-workshop-edit");
+
+  // 13. Named version, damage, recovery
+  await button(page, "Chapter options").click(); await page.getByRole("menuitem", { name: "Versions" }).click();
+  await dialog.getByLabel("Version name").fill("Good pacing"); await button(page, "Save version").click();
+  await expect(dialog.getByText("Good pacing")).toBeVisible();
+  await button(page, "Close").click();
+  await item(page, /^Picture 2/).click(); await page.keyboard.press("Delete");
+  await expect(page.locator(".panel-hit")).toHaveCount(3);
+  await saved(page);
+  await button(page, "Chapter options").click(); await page.getByRole("menuitem", { name: "Versions" }).click();
+  await dialog.locator("li").filter({ hasText: "Good pacing" }).getByRole("button", { name: "Restore" }).click();
+  await expect(page.locator(".panel-hit")).toHaveCount(4);
+
+  // 11. Read on a phone screen, then come back to the same place
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Read" }).click();
+  const phone = page.getByRole("region", { name: "Chapter preview" });
+  await expect.poll(async () => (await phone.boundingBox())!.width).toBe(390);
+  await expect(phone.getByRole("img", { name: "Just one more minute." })).toBeAttached();
+  await expect(phone.locator(".grip,.picture-note,.panel-hit")).toHaveCount(0);
+  await phone.evaluate(e => { e.scrollTop = 420; });
+  await shot("06-reader");
+  await button(page, "Edit this part").click();
+  await expect(page.locator(".panel-hit.on")).toHaveCount(1);
+
+  // 12. Save, close and reopen
+  await page.reload();
+  await expect(page.locator(".panel-hit")).toHaveCount(4);
+  await expect(page.getByRole("group", { name: "Lettering: Fifty-eight. Fifty-nine." })).toBeVisible();
+
+  // 15. Export, and check the files are real
+  await button(page, "Chapter options").click(); await page.getByRole("menuitem", { name: "Export" }).click();
+  await expect(dialog.getByText(/still grey blocks/)).toBeVisible();
+  await shot("07-export");
+  const wait = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  const zip = info.outputPath("export.zip");
+  await (await wait).saveAs(zip);
+  const listing = execFileSync("python3", ["-c", "import zipfile,sys,json,struct\nz=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None\nm=json.loads(z.read('contents.json'));t=0\nfor i in m['images']:\n b=z.read(i['file']);w,h=struct.unpack('>II',b[16:24]);assert (w,h)==(800,i['height']) and i['top']==t and h<=1280;t+=h\nprint(len(m['images']),m['placeholders'])", zip], { encoding: "utf8" });
+  expect(listing.trim()).toMatch(/^\d+ 3$/);
+  await button(page, "Close").click();
+
+  // 14. Usage
+  await page.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByText("Pick up where you left off")).toBeVisible();
+  await shot("08-home");
+  await page.getByRole("link", { name: "Usage and diagnostics" }).click();
+  await expect(page.getByText("nothing has been charged")).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await button(page, "Details").first().click();
+  await expect(page.getByText('"method": "region"')).toBeVisible();
+  await shot("09-usage");
+  await button(page, "Fail").click();
+  await expect(button(page, "Fail")).toHaveAttribute("aria-pressed", "true");
+
+  // A failure is explained and can be retried
+  await page.goto("/"); await page.getByRole("link", { name: /^Continue in/ }).click();
+  await item(page, /^Picture 4/).click();
+  await page.getByRole("tab", { name: "Draw" }).click();
+  await button(page, "Draw 2 takes").click();
+  await expect(page.getByText(/Nothing was drawn/)).toBeVisible();
+  await button(page, "Try again").click();
+  await expect(page.locator(".takes li")).toHaveCount(2);
+});
+
+test("projects can be imported, renamed, copied, archived and deleted safely", async ({ page }) => {
+  await page.goto("/");
+  await choose(page, () => button(page, "Import artwork").click(), [file("Harbour 1.png"), file("Harbour 2.png", 800, 500)]);
+  await expect(page.locator(".panel-hit img")).toHaveCount(2);
+  await page.getByLabel("Project title").fill("Harbour"); await page.getByLabel("Project title").press("Enter");
+  await expect(page.getByLabel("Project title")).toHaveValue("Harbour");
+  await page.getByRole("link", { name: "Home" }).click();
+  const book = (name: string) => page.locator(".book").filter({ has: page.getByRole("link", { name, exact: true }) });
+  const option = async (name: string, action: string) => { await book(name).getByRole("button", { name: `Options for ${name}` }).click(); await page.getByRole("menuitem", { name: action }).click(); };
+  await option("Harbour", "Duplicate"); await expect(book("Harbour (copy)")).toBeVisible();
+  await option("Harbour", "Archive"); await expect(book("Harbour")).toHaveCount(0);
+  await button(page, "Undo").click(); await expect(book("Harbour")).toBeVisible();
+  await option("Harbour", "Move to Trash");
+  await page.getByRole("navigation", { name: "Projects" }).getByRole("button", { name: /Trash/ }).click();
+  await option("Harbour", "Delete forever");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Delete forever" })).toBeDisabled();
+  await page.getByLabel("Type the title to confirm").fill("Harbour");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete forever" }).click();
+  await expect(book("Harbour")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Projects" }).getByRole("button", { name: /Projects/ }).click();
+  await book("Harbour (copy)").getByRole("link", { name: "Harbour (copy)", exact: true }).click();
+  await expect(page.locator(".panel-hit img")).toHaveCount(2);
+  expect(await page.locator(".panel-hit img").first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(800);
+});
+
+test("a second window cannot overwrite newer work", async ({ page, context }) => {
+  await page.goto("/"); await button(page, "Blank project").click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Workshop" }).click();
+  await button(page, "Blank picture").click(); await saved(page);
+  const other = await context.newPage(); await other.goto(page.url());
+  await expect(other.locator(".panel-hit")).toHaveCount(1);
+  await page.keyboard.press("Control+d"); await expect(page.locator(".panel-hit")).toHaveCount(2); await saved(page);
+  await other.locator(".panel-hit").click(); await other.keyboard.press("Delete");
+  await expect(other.getByText("changed in another window")).toBeVisible();
+  await button(other, "Load the newer copy").click();
+  await expect(other.locator(".panel-hit")).toHaveCount(2);
+});
+
+test("home and reader fit a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await fits();
+  await button(page, "Blank project").click();
+  for (const view of ["References", "Workshop", "Read", "Story Map"]) { await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: view }).click(); await fits(); }
+  await expect(page.getByRole("heading", { name: "Where does this story begin?" })).toBeVisible();
+  // No vector images anywhere.
+  expect(await page.locator("svg").count()).toBe(0);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 720 } });
+  test("a swipe scrolls, a tap selects, and controls are big enough", async ({ page, context }) => {
+    await page.goto("/");
+    await button(page, "Blank project").tap();
+    await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Workshop" }).tap();
+    await button(page, "Blank picture").tap(); await saved(page);
+    await button(page, "Picture").tap(); await page.getByRole("menuitem", { name: "Blank picture" }).tap();
+    await expect(page.locator(".panel-hit")).toHaveCount(2); await saved(page);
+    await page.reload(); await expect(page.locator(".panel-hit")).toHaveCount(2);
+    const box = (await page.locator(".scroll").boundingBox())!, touch = await context.newCDPSession(page), x = box.x + 120, y = box.y + box.height * .6;
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) { await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 15 }] }); await page.waitForTimeout(16); }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => page.locator(".scroll").evaluate(e => e.scrollTop)).toBeGreaterThan(60);
+    await expect(button(page, "Undo")).toBeDisabled();
+    await expect(page.locator(".panel-hit.on")).toHaveCount(0);
+    await page.locator(".panel-hit").first().tap();
+    await expect(page.locator(".panel-hit.on")).toHaveCount(1);
+    await button(page, "More for this picture").tap();
+    const menu = (await page.getByRole("menu").boundingBox())!;
+    expect(menu.x).toBeGreaterThanOrEqual(0); expect(menu.x + menu.width).toBeLessThanOrEqual(375);
+    await page.keyboard.press("Escape");
+    const small = await page.locator("button:visible").evaluateAll(all => all.filter(e => !e.closest(".panel-hit")).map(e => [e.textContent, e.getBoundingClientRect().height] as const).filter(([, h]) => h < 40));
+    expect(small).toEqual([]);
+  });
+});
+
+test("choosing a partner, checking what is sent, and comparing answers", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByLabel("Your story idea").fill("A girl repairs radios on an island.");
+  await button(page, "Start").click();
+  const partner = page.getByRole("region", { name: "Creative partner" });
+  await partner.getByRole("button", { name: "Keep", exact: true }).click();
+  await partner.getByRole("button", { name: /^Change partner/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: /GPT-6 Luna/ }).check();
+  await expect(dialog.getByText("Needs an OpenAI key")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /GPT-6 Luna/ })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await partner.getByRole("textbox", { name: "Message" }).fill("What does the girl find in a radio?");
+  await button(page, "See what’s sent").click();
+  await expect(dialog.getByText(/1 story card/)).toBeVisible();
+  await dialog.getByText("Read every word").click();
+  await expect(dialog.getByText("What does the girl find in a radio?")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("sent.png") });
+  await button(page, "Close").click();
+  await page.goto("/compare");
+  await button(page, "Add case").first().click();
+  await dialog.getByLabel("Name").fill("Opening");
+  await dialog.getByLabel("Message to the model").fill("Rain falls on the harbour. Mira finds a radio.");
+  await dialog.getByRole("button", { name: "Add a story fact" }).click();
+  await dialog.getByLabel("Fact title").fill("Mira"); await dialog.getByLabel("Fact text").fill("Repairs radios.");
+  await dialog.getByRole("button", { name: "Add case" }).click();
+  await button(page, "Run").click();
+  const answer = page.locator(".answer");
+  await expect(answer.getByText("Answer A")).toBeVisible();
+  await expect(answer.getByText("Offline helper")).toHaveCount(0);
+  await answer.getByRole("button", { name: "Creative quality: 3" }).click();
+  await answer.getByRole("button", { name: "Yes", exact: true }).click();
+  await answer.getByRole("button", { name: "Save rating" }).click();
+  await expect(answer.getByText("Offline helper")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("compare.png") });
+  await button(page, "Totals").click();
+  await expect(page.getByRole("row", { name: /Creative quality/ })).toContainText("3.0");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

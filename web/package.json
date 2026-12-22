@@ -1,0 +1,7 @@
+{
+  "name": "manga-studio-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "@noble/hashes": "1.8.0", "buffer": "6.0.3", "esbuild": "0.25.12", "sql.js": "1.17.0" }
+}
