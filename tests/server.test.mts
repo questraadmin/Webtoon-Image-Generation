@@ -198,6 +198,78 @@ test("a paid service cannot spend past the limits", async t => {
   run("DELETE FROM jobs WHERE projectId=?", id);
 });
 
+test("queued drawing rechecks permission, selected canon, live mode, and its quote", async t => {
+  const { p, id, draw, drawing } = await setup();
+  let calls = 0, ceiling = 20_000, release = () => {};
+  const waitForDispatch = () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    release = resolve;
+    return promise;
+  };
+  let pause = waitForDispatch();
+  t.after(async () => {
+    release(); await queueIdle();
+    setProvider(null);
+    run("DELETE FROM jobs WHERE projectId=?", id);
+    for (const k of ["ENABLE_LIVE_AI", "MAX_REQUEST_USD", "MAX_DAILY_USD", "MAX_MONTHLY_USD", "MAX_TRIAL_USD"]) delete process.env[k];
+  });
+  Object.assign(process.env, { ENABLE_LIVE_AI: "true", MAX_REQUEST_USD: "1", MAX_DAILY_USD: "2", MAX_MONTHLY_USD: "3", MAX_TRIAL_USD: "4" });
+  setProvider({
+    info: { id: "fake", name: "Fake paid", model: "f1", paid: true, placeholder: false, methods: ["direct"], maxCount: 2 },
+    ceiling: () => ceiling, async draw() { calls++; await pause; return { cost: 0, drawn: [] }; },
+  });
+  const asset = (await api("POST", p + "/assets", png())).data;
+  const card = (await api("POST", p + "/cards", { kind: "scene", title: "Scene", body: "A quiet street", status: "canon" })).data;
+  const scenarios = [
+    { code: "private", change: () => api("PATCH", p + "/assets/" + asset.id, { mayShare: false }) },
+    { code: "changed", change: () => api("PATCH", p + "/cards/" + card.id, { body: "A quiet street after dark" }) },
+    { code: "live-off", change: () => { process.env.ENABLE_LIVE_AI = "false"; } },
+    { code: "changed", change: () => { ceiling += 1; } },
+  ];
+  for (const [index, scenario] of scenarios.entries()) {
+    process.env.ENABLE_LIVE_AI = "true";
+    pause = waitForDispatch();
+    await api("PATCH", p + "/assets/" + asset.id, { mayShare: true });
+    assert.equal((await draw()).status, 200);
+    const queued = await draw({ referenceIds: [asset.id], cardIds: [card.id] }, 1);
+    assert.equal(queued.status, 200);
+    await scenario.change();
+    release();
+    await queueIdle();
+    const result = (await drawing()).jobs.find((job: { id: string }) => job.id === queued.data.id);
+    assert.deepEqual([result.status, result.costState, result.errorCode, calls], ["failed", "released", scenario.code, index + 1]);
+  }
+});
+
+test("drawing cost remains reviewable after a save failure and invalid costs stay held", async t => {
+  const { id, draw, drawing } = await setup();
+  t.after(() => {
+    setProvider(null); run("DELETE FROM jobs WHERE projectId=?", id);
+    for (const k of ["ENABLE_LIVE_AI", "MAX_REQUEST_USD", "MAX_DAILY_USD", "MAX_MONTHLY_USD", "MAX_TRIAL_USD"]) delete process.env[k];
+  });
+  Object.assign(process.env, { ENABLE_LIVE_AI: "true", MAX_REQUEST_USD: "1", MAX_DAILY_USD: "2", MAX_MONTHLY_USD: "3", MAX_TRIAL_USD: "4" });
+  let cost = 30_000;
+  setProvider({
+    info: { id: "fake", name: "Fake paid", model: "f1", paid: true, placeholder: false, methods: ["direct"], maxCount: 2 },
+    ceiling: () => 20_000, async draw() { return { cost, drawn: [{ image: Buffer.from("not an image"), tone: 0 }] }; },
+  });
+  const first = await draw();
+  await queueIdle();
+  const failed = (await drawing()).jobs.find((job: { id: string }) => job.id === first.data.id);
+  assert.deepEqual([failed.status, failed.costState, failed.settled], ["unknown", "settled", 30_000]);
+  assert.equal((await draw()).data.code, "over-estimate");
+  const settle = "/usage/settle/" + first.data.id;
+  for (const usd of [null, "", "0", -0.0000001]) assert.equal((await api("POST", settle, { usd })).status, 400);
+  assert.equal((await api("POST", settle, { usd: 0.03 })).status, 200);
+
+  cost = -1;
+  const next = await draw();
+  assert.equal(next.status, 200);
+  await queueIdle();
+  const unresolved = (await drawing()).jobs.find((job: { id: string }) => job.id === next.data.id);
+  assert.deepEqual([unresolved.costState, unresolved.settled, spending().held], ["unconfirmed", null, 20_000]);
+});
+
 test("reopening an existing database keeps its data", () => {
   const db = openDatabase(join(root, "studio.db"));
   assert.ok((db.prepare("SELECT COUNT(*) n FROM projects").get() as { n: number }).n > 0);

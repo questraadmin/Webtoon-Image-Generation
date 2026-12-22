@@ -1,5 +1,5 @@
 import { ProviderRefused } from "../providers/types.ts";
-import { baseUrl, count, request } from "./http.ts";
+import { baseUrl, meteredUsage, request } from "./http.ts";
 import type { TextProvider } from "./types.ts";
 
 type Part = { type?: string; text?: string; refusal?: string };
@@ -17,8 +17,7 @@ export const openai = (id: string, model: string, name: string, price: TextProvi
       input: turns.map(t => ({ role: t.role, content: t.content })), text: { format: { type: "json_schema", name: "creative_reply", strict: true, schema } } }, signal) as Body;
     const parts = (data.output ?? []).flatMap(o => o.type === "message" ? o.content ?? [] : []), refusal = parts.find(p => p.type === "refusal")?.refusal, u = data.usage;
     return { text: refusal ? JSON.stringify({ reply: refusal, proposals: [] }) : parts.filter(p => p.type === "output_text").map(p => p.text ?? "").join(""), model: data.model ?? model, cutShort: data.status === "incomplete",
-      usage: u && Number.isSafeInteger(u.input_tokens) && Number.isSafeInteger(u.output_tokens) ? { input: count(u.input_tokens), cached: count(u.input_tokens_details?.cached_tokens), cacheWrite: count(u.input_tokens_details?.cache_write_tokens),
-        output: count(u.output_tokens), reasoning: count(u.output_tokens_details?.reasoning_tokens) } : null };
+      usage: u ? meteredUsage(u.input_tokens, u.output_tokens, u.input_tokens_details?.cached_tokens, u.input_tokens_details?.cache_write_tokens, u.output_tokens_details?.reasoning_tokens) : null };
   },
   async check() {
     if (!key()) throw new ProviderRefused("no-key", "Add an OpenAI key first.");
