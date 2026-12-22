@@ -1,3 +1,4 @@
+import type { Usage } from "../../domain/text.ts";
 import { ProviderRefused } from "../providers/types.ts";
 
 /** Fixed hosts. Tests may point at this computer; nothing may point anywhere else. */
@@ -23,4 +24,10 @@ export async function request(service: string, url: string, key: string, body: u
   // A server error may arrive after the work was done, so its cost stays on hold.
   throw new Error(`${service} had a problem (${response.status}).`);
 }
-export const count = (v: unknown) => typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : 0;
+/** Invalid metering is unresolved. Optional fields may be omitted by the provider. */
+export function meteredUsage(input: unknown, output: unknown, cached: unknown = 0, cacheWrite: unknown = 0, reasoning: unknown = 0): Usage | null {
+  const valid = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
+  if (!valid(input) || !valid(output) || !valid(cached) || !valid(cacheWrite) || !valid(reasoning)) return null;
+  if (cached + cacheWrite > input || reasoning > output) return null;
+  return { input, output, cached, cacheWrite, reasoning };
+}

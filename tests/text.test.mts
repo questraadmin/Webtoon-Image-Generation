@@ -19,7 +19,7 @@ const { all, run } = await import("../src/server/db.ts");
 // A stand-in for both services. It answers in their documented shapes.
 type Seen = { path: string; key: string; body: Record<string, any> };
 const seen: Seen[] = [];
-let mode: "ok" | "bad-json" | "500" | "429" | "hang" | "no-usage" | "huge" | "cut" | "leak" = "ok", said: object = {};
+let mode: "ok" | "bad-json" | "500" | "429" | "hang" | "no-usage" | "huge" | "cut" | "leak" | "bad-metering" = "ok", said: object = {};
 const server = createServer((req, res) => {
   let raw = ""; req.on("data", d => raw += d); req.on("end", () => {
     const json = (code: number, v: unknown) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
@@ -30,7 +30,7 @@ const server = createServer((req, res) => {
     if (mode === "429") return json(429, { error: { message: "secret prompt text" } });
     const text = mode === "bad-json" ? '{"reply": "unfin' : JSON.stringify(said), out = mode === "huge" ? 9_000_000 : 200;
     if (req.url === "/oa/responses") return json(200, { model: "gpt-6-luna", status: mode === "cut" ? "incomplete" : "completed", output: [{ type: "reasoning", content: [] }, { type: "message", content: [{ type: "output_text", text }] }],
-      ...(mode === "no-usage" ? {} : { usage: { input_tokens: 1000, output_tokens: out, input_tokens_details: { cached_tokens: 400, cache_write_tokens: 100 }, output_tokens_details: { reasoning_tokens: 50 } } }) });
+      ...(mode === "no-usage" ? {} : { usage: { input_tokens: mode === "bad-metering" ? -1 : 1000, output_tokens: out, input_tokens_details: { cached_tokens: 400, cache_write_tokens: 100 }, output_tokens_details: { reasoning_tokens: 50 } } }) });
     json(200, { model: "zai-org/GLM-5.3-Flash", choices: [{ finish_reason: "stop", message: { reasoning_content: "PRIVATE THOUGHTS", content: text } }], usage: { prompt_tokens: 1000, completion_tokens: 300, prompt_tokens_details: { cached_tokens: 0 }, completion_tokens_details: { reasoning_tokens: 120 } } });
   });
 });
@@ -113,6 +113,14 @@ test("a certain refusal releases the money, an uncertain one keeps it on hold", 
   await call("POST", `/usage/settle/${held.id}`, { usd: 0 }); assert.equal(calls()[1].costState, "settled");
   mode = "ok"; r = await call("POST", p + "/messages", { text: "Hi", context: [], again: true, offline: true }); assert.equal(r.data[0].meta.via.name, "Offline helper"); assert.equal(seen.length, 3);
 });
+test("invalid token metering holds the reservation", async () => {
+  const p = await start();
+  mode = "bad-metering";
+  assert.equal((await call("POST", p + "/messages", { text: "Hi", context: [] })).status, 200);
+  assert.deepEqual([calls()[0].costState, calls()[0].settled, calls()[0].inputTokens], ["unconfirmed", null, null]);
+  assert.ok(spending().held > 0);
+});
+
 test("stopping an answer keeps its cost on hold", async () => {
   const p = await start(); mode = "hang"; const wait = call("POST", p + "/messages", { text: "Hi", context: [] });
   while (!seen.length) await new Promise(r => setTimeout(r, 5));

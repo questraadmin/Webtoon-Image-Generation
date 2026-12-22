@@ -4,7 +4,7 @@ import { callCeiling, REPLY_SCHEMA, usageCost, type Turn, type Usage } from "../
 import type { AiCall } from "../domain/types.ts";
 import { all, one, run, transaction } from "./db.ts";
 import { ProviderRefused } from "./providers/types.ts";
-import { caps, liveEnabled, overran, Refused, spending } from "./spend.ts";
+import { caps, isCost, liveEnabled, overran, Refused, spending } from "./spend.ts";
 import type { TextProvider } from "./text/types.ts";
 
 export type CallSpec = { purpose: "chat" | "compare"; projectId: string | null; provider: TextProvider; turns: Turn[]; key: string; confirmed: boolean;
@@ -48,7 +48,9 @@ async function send(id: string, spec: CallSpec, reserved: number): Promise<CallR
   aborts.set(id, abort);
   try {
     const answer = await provider.send({ turns: spec.turns, schema: REPLY_SCHEMA, maxOutput: provider.maxOutput, effort: provider.effort }, abort.signal);
-    const ms = Date.now() - start, u = answer.usage, cost = !provider.info.paid ? 0 : u && provider.price ? usageCost(u, provider.price) : null;
+    const ms = Date.now() - start, u = answer.usage;
+    const reported = !provider.info.paid ? 0 : u && provider.price ? usageCost(u, provider.price) : null;
+    const cost = isCost(reported) ? reported : null;
     run(`UPDATE ai_calls SET status='succeeded',model=?,settled=?,costState=?,errorCode=?,inputTokens=?,cachedTokens=?,cacheWriteTokens=?,outputTokens=?,reasoningTokens=?,endedAt=? WHERE id=?`, answer.model, cost,
       !provider.info.paid ? "none" : cost === null ? "unconfirmed" : "settled", cost !== null && cost > reserved ? "over-estimate" : null, u?.input ?? null, u?.cached ?? null, u?.cacheWrite ?? null, u?.output ?? null, u?.reasoning ?? null, start + ms, id);
     return { id, ok: true, text: answer.text, model: answer.model, cost, ms, usage: u, cutShort: answer.cutShort };

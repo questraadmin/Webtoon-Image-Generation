@@ -1,5 +1,5 @@
 import { ProviderRefused } from "../providers/types.ts";
-import { baseUrl, count, request } from "./http.ts";
+import { baseUrl, meteredUsage, request } from "./http.ts";
 import type { TextProvider } from "./types.ts";
 
 type Body = { model?: string; choices?: { finish_reason?: string; message?: { content?: string | null } }[];
@@ -18,8 +18,7 @@ export const together = (id: string, model: string, name: string, price: TextPro
     const choice = data.choices?.[0], u = data.usage;
     // Only the answer is read. The model's private reasoning is neither shown nor stored.
     return { text: choice?.message?.content ?? "", model: data.model ?? model, cutShort: choice?.finish_reason === "length",
-      usage: u && Number.isSafeInteger(u.prompt_tokens) && Number.isSafeInteger(u.completion_tokens) ? { input: count(u.prompt_tokens), cached: count(u.prompt_tokens_details?.cached_tokens ?? u.cached_tokens), cacheWrite: 0,
-        output: count(u.completion_tokens), reasoning: count(u.completion_tokens_details?.reasoning_tokens ?? u.reasoning_tokens) } : null };
+      usage: u ? meteredUsage(u.prompt_tokens, u.completion_tokens, u.prompt_tokens_details?.cached_tokens ?? u.cached_tokens, 0, u.completion_tokens_details?.reasoning_tokens ?? u.reasoning_tokens) : null };
   },
   async check() {
     if (!key()) throw new ProviderRefused("no-key", "Add a Together key first.");

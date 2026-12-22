@@ -443,7 +443,8 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
   ["POST", "/compare/batches/:id/reveal", ({ id }) => { reveal(id); return {}; }],
   ["POST", "/compare/batches/:id/stop", ({ id }) => { cancelBatch(id); for (const c of all<{ callId: string }>("SELECT callId FROM compare_runs WHERE batchId=? AND status='running' AND callId IS NOT NULL", id)) stopCall(c.callId); return {}; }],
   ["GET", "/instructions/:id", ({ id }) => found(one("SELECT * FROM instruction_versions WHERE hash=?", id))],
-  ["POST", "/usage/settle/:id", ({ id, body }) => { settle(id, Math.round(Number(body.usd) * 1e6)); return {}; }],
+  ["POST", "/usage/settle/:id", ({ id, body }) => { if (typeof body.usd !== "number" || body.usd < 0) throw new Invalid("Enter the amount in dollars.");
+    settle(id, Math.round(body.usd * 1e6)); return {}; }],
 ];
 const table = routes.map(([method, pattern, handler]) => ({ method, handler, parts: pattern.split("/").slice(1) }));
 
