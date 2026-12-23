@@ -50,7 +50,7 @@ export function StripView({ strip, assets, scale, slots = {}, notes }: { strip: 
     {strip.sequences.map((seq, n) => { const at = layout.sequences[seq.id];
       return <section key={seq.id} data-sequence={seq.id} aria-label={seq.title} style={{ top: at.y * scale, height: at.h * scale, background: seq.background }}>
         <div className="clip">{!slots.panel && seq.panels.map(p => { const b = at.panels[p.id];
-          return <div key={p.id} className="placed" style={{ left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale }}><PictureView panel={p} asset={byId.get(p.assetId ?? "")} scale={scale} /></div>; })}</div>
+          return <div key={p.id} className="placed" style={{ left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale }}><PictureView panel={p} asset={byId.get(p.assetId ?? "")} scale={scale} notes={notes ? p.brief : undefined} /></div>; })}</div>
         {slots.panel && seq.panels.map((p, i) => { const b = at.panels[p.id];
           return <div key={p.id} className="placed" style={{ left: b.x * scale, top: b.y * scale, width: b.w * scale, height: b.h * scale }}>
             {slots.panel!(p, i, seq, <PictureView panel={p} asset={byId.get(p.assetId ?? "")} scale={scale} notes={notes ? p.brief : undefined} />)}</div>; })}

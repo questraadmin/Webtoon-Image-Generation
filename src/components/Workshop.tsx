@@ -9,6 +9,8 @@ import { Draw } from "./Draw.tsx";
 import { ExportDialog } from "./ExportDialog.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { Partner } from "./Partner.tsx";
+import { SceneDraft } from "./SceneDraft.tsx";
+import { SketchPad } from "./SketchPad.tsx";
 import { letterBounds } from "./paint.ts";
 import { StripView } from "./StripView.tsx";
 import { useStudio } from "./studio.ts";
@@ -20,7 +22,7 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 export function Workshop() {
   const s = useStudio(), { chapter } = s, doc = chapter.doc, { commit } = chapter;
   const [tool, setTool] = useState<Tool>("select"), [scale, setScale] = useState(.55), [tab, setTab] = useState<"partner" | "edit" | "draw">("partner");
-  const [writing, setWriting] = useState<string | null>(null), [preview, setPreview] = useState<Take | null>(null), [dialog, setDialog] = useState<"versions" | "export" | null>(null);
+  const [writing, setWriting] = useState<string | null>(null), [preview, setPreview] = useState<Take | null>(null), [dialog, setDialog] = useState<"versions" | "export" | "scene" | "sketch" | null>(null);
   const [side, setSide] = useState(false), [renaming, setRenaming] = useState(false);
   const stage = useRef<HTMLDivElement>(null), lastSeen = useRef<string | null>(null);
   const picked = s.selection?.type === "panel" && doc ? findPanel(doc, s.selection.id) : null;
@@ -65,17 +67,18 @@ export function Workshop() {
     choose("panel", make.at(-1)!.id, true);
   }
   async function place(assets: Asset[], into?: Panel) {
-    if (!assets.length) return;
+    if (!assets.length) return false;
     const make: Panel[] = [];
     for (const [i, a] of assets.entries()) {
       const panel = into && i === 0 ? into : newPanel({ h: Math.round(STRIP_WIDTH * a.height / a.width), alt: a.name.replace(/\.\w+$/, "") });
       const take = await s.act(() => api<Take>("POST", s.path + "/takes", { panelId: panel.id, assetId: a.id }));
-      if (!take) return;
+      if (!take) return false;
       const put = (p: Panel): Panel => ({ ...p, assetId: a.id, takeId: take.id, approved: false, crop: { zoom: 1, x: .5, y: .5 } });
       if (into && i === 0) commit(d => mapPanel(d, into.id, put)); else make.push(put(panel));
     }
     if (make.length) addPanels(make);
-    await s.refreshDrawing();
+    await s.refreshDrawing().catch(() => {});
+    return true;
   }
   const importInto = async (panel?: Panel) => place(await s.addArtwork(await pickFiles(!panel)), panel);
   function addLetter(kind: LetterKind) {
@@ -238,8 +241,14 @@ export function Workshop() {
         onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void s.addArtwork([...e.dataTransfer.files]).then(a => place(a)); }}>
         {!doc && <p className="c2 pad" role="status">{chapter.error || "Opening the chapter…"}</p>}
         {strip && (strip.sequences.length ? <div className="strip-room"><StripView strip={strip} assets={s.assets} scale={scale} slots={slots} notes /></div>
-          : <div className="empty"><h2 className="t16 w6">This chapter is empty</h2><p className="c2">Split a written scene into pictures, bring in artwork, or add a blank picture.</p>
-            <div className="bar wrap mid"><button className="btn p" onClick={() => s.go("map")}>Write a scene</button><button className="btn" onClick={() => void importInto()}><Icon name="upload" />Import artwork</button><button className="btn" onClick={() => addPanels([newPanel()])}><Icon name="plus" />Blank picture</button></div></div>)}
+          : <div className="empty blank-sheet"><h2 className="t20 w6">Blank sheet</h2>
+            <p className="c2">Start with a moment, a sketch, or a picture you already have.</p>
+            <div className="sheet-actions">
+              <button className="btn sheet-action" onClick={() => setDialog("scene")}><Icon name="pencil" size={22} /><strong>Write a scene</strong><span>See your lines as panels and speech bubbles.</span></button>
+              <button className="btn sheet-action" onClick={() => setDialog("sketch")}><Icon name="brush" size={22} /><strong>Sketch a picture</strong><span>Block out a pose, a place, or a composition.</span></button>
+              <button className="btn sheet-action" onClick={() => void importInto()}><Icon name="upload" size={22} /><strong>Import artwork</strong><span>Bring your drawings straight onto the strip.</span></button>
+            </div>
+            <button className="btn q" onClick={() => { addPanels([newPanel()]); setTab("edit"); }}><Icon name="plus" />Blank picture</button></div>)}
       </div>
       {strip && strip.sequences.length > 0 && <ChapterMap strip={strip} assets={s.assets} stage={stage} scale={scale} selected={P?.id} />}
       {P && tool !== "mark" && <div className="g2 float top" role="toolbar" aria-label="Picture">
@@ -254,7 +263,7 @@ export function Workshop() {
       <div className="g2 float bottom" role="toolbar" aria-label="Tools">
         <button className="btn q ic" aria-label="Select" aria-pressed={tool === "select"} title="Select (V)" onClick={() => setTool("select")}><Icon name="pointer" /></button>
         <button className="btn q ic" aria-label="Move around" aria-pressed={tool === "pan"} title="Move around (H)" onClick={() => setTool("pan")}><Icon name="hand-stop" /></button><i className="rule" />
-        <Menu label="Add picture" text="Picture" icon="photo" className="btn q" up items={[{ label: "Blank picture", icon: "plus", run: () => addPanels([newPanel()]) }, { label: "Import artwork", icon: "upload", run: () => void importInto() }]} />
+        <Menu label="Add picture" text="Picture" icon="photo" className="btn q" up items={[{ label: "Blank picture", icon: "plus", run: () => addPanels([newPanel()]) }, { label: "Import artwork", icon: "upload", run: () => void importInto() }, { label: "Sketch a picture", icon: "brush", run: () => setDialog("sketch") }, { label: "Write a scene", icon: "pencil", run: () => setDialog("scene") }]} />
         <Menu label="Add lettering" text="Lettering" icon="message" className="btn q" up items={[{ label: "Speech", icon: "message", run: () => addLetter("speech") }, { label: "Inner thought", icon: "message", run: () => addLetter("thought") }, { label: "Narration", icon: "typography", run: () => addLetter("narration") }, { label: "Sound effect", icon: "typography", run: () => addLetter("sfx") }]} /><i className="rule" />
         <button className="btn q ic" aria-label="Undo" disabled={!chapter.canUndo} onClick={chapter.undo}><Icon name="arrow-back-up" /></button><button className="btn q ic" aria-label="Redo" disabled={!chapter.canRedo} onClick={chapter.redo}><Icon name="arrow-forward-up" /></button><i className="rule" />
         <button className="btn q ic" aria-label="Zoom out" onClick={() => zoom(z => z / 1.2)}><Icon name="minus" /></button><button className="btn q pct" aria-label={`${Math.round(scale * 100)}%, fit to window`} title="Fit to window" onClick={() => { const w = stage.current!.clientWidth; zoom(() => (w - (w < 600 ? 32 : 160)) / STRIP_WIDTH); }}>{Math.round(scale * 100)}%</button><button className="btn q ic" aria-label="Zoom in" onClick={() => zoom(z => z * 1.2)}><Icon name="plus" /></button>
@@ -263,6 +272,18 @@ export function Workshop() {
 
     <aside className={"gp right" + (side ? " open" : "")}><div className="tabs" role="tablist" aria-label="Side panel">{([["partner", "Partner"], ["edit", "Edit"], ["draw", "Draw"]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setSide(tab !== k || !side); setTab(k); if (k !== "draw") setPreview(null); }}>{name}</button>)}</div>
       {tab === "partner" && <Partner />}{tab === "edit" && <Inspector sequence={seq} picked={picked?.panel ?? null} letter={letter} onDelete={remove} />}{tab === "draw" && <Draw key={picked?.panel.id ?? seq?.id ?? "all"} sequence={seq} panel={picked?.panel ?? null} preview={peek} onPreview={setPreview} />}</aside>
+    {dialog === "scene" && <SceneDraft onClose={() => setDialog(null)} onAdd={async (text, sequence) => {
+      const card = await s.act(() => api<{ id: string }>("POST", s.path + "/cards", { kind: "scene", title: sequence.title, body: text }));
+      if (!card) return false;
+      commit(d => ({ ...d, sequences: [...d.sequences, { ...sequence, sceneId: card.id }] }));
+      choose("sequence", sequence.id, true); setTab("edit"); setDialog(null);
+      return true;
+    }} />}
+    {dialog === "sketch" && <SketchPad onClose={() => setDialog(null)} onAdd={async file => {
+      if (!await place(await s.addArtwork([file]))) return false;
+      setTab("edit"); setDialog(null);
+      return true;
+    }} />}
     {dialog === "versions" && <Versions onClose={() => setDialog(null)} />}{dialog === "export" && <ExportDialog sequenceId={seq?.id ?? null} onClose={() => setDialog(null)} />}
   </div>;
 }

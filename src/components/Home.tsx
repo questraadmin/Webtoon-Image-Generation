@@ -75,7 +75,7 @@ export function Home() {
           <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
             <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
         </form>
-        <div className="bar mid"><button className="btn" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", {})).id)}><Icon name="plus" />Blank project</button>
+        <div className="bar mid"><button className="btn" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { view: "workshop" })).id)}><Icon name="plus" />Blank project</button>
           <button className="btn" disabled={busy} onClick={importStrip}><Icon name="upload" />Import artwork</button></div>
       </section>}
       {error && <div className="notice" role="alert">{error}<button className="btn sm" onClick={load}>Try again</button></div>}

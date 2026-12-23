@@ -11,6 +11,7 @@ Everything this app uses that came from the public internet. `npm ci` downloads 
 | Bangers, for sound effects | `@fontsource/bangers` | OFL-1.1 |
 | Tabler icons, as a font | `@tabler/icons-webfont` | MIT |
 | App framework | `next`, `react`, `react-dom` | MIT |
+| Pressure-sensitive stroke outlines for the offline sketch pad | [`perfect-freehand`](https://github.com/steveruizok/perfect-freehand) | MIT |
 
 `package.json` lists the developer tools, and `package-lock.json` lists every exact version.
 

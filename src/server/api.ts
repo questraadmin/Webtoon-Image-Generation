@@ -269,8 +269,9 @@ const routes: [string, string, Handler][] = [
   ["POST", "/projects", async ({ body }) => {
     const idea = text(body.idea ?? "", 20000, "The idea").trim(), id = randomUUID();
     const name = text(body.title ?? "", 200).trim() || shortTitle(idea, 6) || "Untitled story";
+    const view = oneOf(body.view ?? "map", ["map", "refs", "workshop", "read"]);
     transaction(() => {
-      run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId) VALUES(?,?,?,?,?)", id, name, now(), now(), defaultPartner());
+      run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId,view) VALUES(?,?,?,?,?,?)", id, name, now(), now(), defaultPartner(), view);
       run("UPDATE projects SET chapterId=? WHERE id=?", addChapter(id, "Chapter 1"), id);
     });
     // A real model can take a minute. Open the project at once and let the reply arrive there.

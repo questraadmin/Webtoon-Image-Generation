@@ -231,6 +231,57 @@ test("projects can be imported, renamed, copied, archived and deleted safely", a
   expect(await page.locator(".panel-hit img").first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(800);
 });
 
+test("a blank sheet lets the creator draft, sketch, and read without AI", async ({ page }, info) => {
+  const generation: string[] = [];
+  page.on("request", request => { if (/\/(messages|jobs)$/.test(new URL(request.url()).pathname)) generation.push(request.url()); });
+  await page.goto("/");
+  await button(page, "Blank project").click();
+  await expect(page.getByRole("heading", { name: "Blank sheet" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("blank-sheet.png") });
+  await button(page, /^Write a scene/).click();
+  const draft = page.getByRole("dialog", { name: "Write a scene" });
+  const writing = "A bicycle rolls past the gate.\n“I thought you’d left.”\nA light comes on upstairs.";
+  await draft.getByRole("textbox", { name: "Your scene" }).fill(writing);
+  const preview = draft.getByRole("region", { name: "Scroll preview" });
+  await expect(preview.getByText("A light comes on upstairs.")).toBeVisible();
+  await expect(preview.getByRole("img", { name: "I thought you’d left." })).toBeAttached();
+  await draft.getByRole("button", { name: "Slow reveal" }).click();
+  await page.screenshot({ path: info.outputPath("scene-draft.png") });
+  await draft.getByRole("button", { name: "Add to chapter" }).click();
+  await expect(page.locator(".panel-hit")).toHaveCount(2);
+  const project = new URL(page.url());
+  const read = async (path: string) => (await page.request.get(project.origin + "/api/projects/" + project.pathname.split("/").at(-1) + path)).json();
+  await saved(page);
+  const snap = await read("");
+  const { doc } = await read("/chapters/" + snap.project.chapterId);
+  expect(snap.cards[0].body).toBe(writing);
+  expect(doc.sequences[0].sceneId).toBe(snap.cards[0].id);
+  expect(doc.sequences[0].panels[1].gap).toBe(380);
+
+  await button(page, "Picture").click();
+  await page.getByRole("menuitem", { name: "Sketch a picture" }).click();
+  const sketch = page.getByRole("dialog", { name: "Sketch a picture" });
+  const paper = sketch.getByLabel("Drawing area");
+  const bounds = (await paper.boundingBox())!;
+  await page.mouse.move(bounds.x + 70, bounds.y + 75); await page.mouse.down();
+  await page.mouse.move(bounds.x + 125, bounds.y + 140, { steps: 8 }); await page.mouse.up();
+  await sketch.getByRole("button", { name: "Undo stroke" }).click();
+  await expect(sketch.getByRole("button", { name: "Add sketch to chapter" })).toBeDisabled();
+  await sketch.getByRole("button", { name: "Blue" }).click();
+  await page.mouse.move(bounds.x + 80, bounds.y + 100); await page.mouse.down();
+  await page.mouse.move(bounds.x + 180, bounds.y + 140, { steps: 8 }); await page.mouse.up();
+  await page.screenshot({ path: info.outputPath("sketch.png") });
+  await sketch.getByRole("button", { name: "Add sketch to chapter" }).click();
+  await expect(page.locator(".panel-hit")).toHaveCount(3);
+  await expect(page.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Read" }).click();
+  await expect(page.getByRole("img", { name: "I thought you’d left." })).toBeAttached();
+  expect(generation).toEqual([]);
+});
+
 test("a second window cannot overwrite newer work", async ({ page, context }) => {
   await page.goto("/"); await button(page, "Blank project").click();
   await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Workshop" }).click();
@@ -258,6 +309,24 @@ test("home and reader fit a phone", async ({ page }) => {
 
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 720 } });
+  test("the sketch pad fits a phone and accepts a touch stroke", async ({ page, context }) => {
+    await page.goto("/");
+    await button(page, "Blank project").tap();
+    await button(page, /^Sketch a picture/).tap();
+    const sketch = page.getByRole("dialog", { name: "Sketch a picture" });
+    const paper = await sketch.getByLabel("Drawing area").boundingBox();
+    expect(paper).toBeTruthy();
+    expect(paper!.x).toBeGreaterThanOrEqual(0);
+    expect(paper!.x + paper!.width).toBeLessThanOrEqual(375);
+    const touch = await context.newCDPSession(page), x = paper!.x + 35, y = paper!.y + 45;
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 80, y: y + 40 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(sketch.getByRole("button", { name: "Add sketch to chapter" })).toBeEnabled();
+    await sketch.getByRole("button", { name: "Add sketch to chapter" }).tap();
+    await expect(page.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();
+    await saved(page);
+  });
   test("a swipe scrolls, a tap selects, and controls are big enough", async ({ page, context }) => {
     await page.goto("/");
     await button(page, "Blank project").tap();

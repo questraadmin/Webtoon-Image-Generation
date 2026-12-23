@@ -13,7 +13,7 @@ const SPEAKS = /\b(says?|said|thinks?|thought|asks?|asked|whispers?|whispered|sh
 const REVEAL = /\b(reveals?|revealed|suddenly|explodes?|erupts?|crash(es)?|shatters?|towering|finally|slams?|leaps?|attacks?)\b|!/i;
 
 /** Split a written scene into picture beats with fixed rules. No model involved. */
-export function planBeats(text: string): Beat[] {
+export function planBeats(text: string, limit = 40): Beat[] {
   const sentences: string[] = [];
   for (const line of text.split(/\n+/)) {
     // Keep a quoted line in one piece, even with punctuation inside it.
@@ -22,7 +22,7 @@ export function planBeats(text: string): Beat[] {
     }
   }
   const beats: Beat[] = [];
-  for (const sentence of sentences.slice(0, 40)) {
+  for (const sentence of sentences.slice(0, limit)) {
     const says: Beat["says"] = [];
     const brief = sentence.replace(/[“"]([^”"]+)[”"]/g, (_, quote: string) => {
       const thought = /\b(thinks?|thought|wonders?)\b/i.test(sentence);
