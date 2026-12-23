@@ -382,3 +382,23 @@ body{background:radial-gradient(900px 520px at 8% -12%,rgba(255,122,47,.22),tran
 .sample-text .tag{background:var(--bg-300);color:var(--ink-2)}
 .cover:has(.cover-line){background:#3a3836}.cover .cover-line{color:var(--ink);font-weight:500;text-shadow:none}
 .swatch{background:#5a5753}
+/* Home: the prompt is the page. Centred and big, with your stories in one tidy row underneath. */
+.page-home{display:flex!important;flex-direction:column;align-items:center;gap:40px!important;padding-top:0!important}
+.page-home .hero,.page-home .hero.first{position:static;width:min(760px,100%);max-width:none;margin:0;padding:clamp(40px,12vh,120px) 0 0;text-align:center;align-self:center;justify-self:auto}
+.page-home .hero h1,.page-home .hero.first h1{font-size:clamp(36px,4.6vw,60px);line-height:1.02}
+.page-home .hero-copy{display:flex;flex-direction:column;gap:14px;align-items:stretch}.page-home .hero-actions{justify-content:center}
+.page-home .prompt textarea{font-size:17px;line-height:26px;min-height:96px}
+.prompt .dice{width:32px;padding:0;font-size:18px}.prompt .dice:hover{color:var(--ember-soft)}.prompt .dice:active i{transform:rotate(180deg)}.prompt .dice i{transition:transform .25s}
+.page-home .shelf.mine{width:min(960px,100%);align-self:center;border-top:0;padding-top:0;display:flex;flex-direction:column;gap:14px}
+.page-home .mine>h2{font:500 11px/16px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.page-home .mine .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px;align-items:start}
+.page-home .mine .book{display:flex;flex-direction:column;gap:8px;position:relative;min-width:0}
+.page-home .mine .book .cover{aspect-ratio:1;width:100%;height:auto}
+.page-home .mine .cover .cover-line{font-size:12px;line-height:17px;padding:12px;color:var(--ink-2)}
+/* The latest story is one slim glass line across the top: small cover, title, one button. */
+.page-home .mine .book.lead{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;padding:10px 12px;border-radius:var(--radius-lg);border:1px solid var(--glass-line);
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(24,22,21,.5);box-shadow:var(--edge)}
+.page-home .mine .book.lead .cover{width:52px;flex:none;border-radius:var(--radius-md);box-shadow:none}.page-home .mine .book.lead .cover-line{display:none}
+.page-home .mine .book.lead .book-text{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"k b" "t b";align-items:center;gap:0 14px}
+.page-home .mine .book.lead .book-text>.c2:first-child{grid-area:k;font-size:12px}.page-home .mine .book.lead .book-title{grid-area:t;font-size:16px;font-weight:600}
+.page-home .mine .book.lead .book-text>p,.page-home .mine .book.lead .book-text>.t12{display:none}.page-home .mine .book.lead .btn{grid-area:b}

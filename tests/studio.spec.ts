@@ -544,16 +544,17 @@ test("choosing a partner, checking what is sent, and comparing answers", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("home offers ideas to click and example stories that open as a ready board", async ({ page }) => {
+test("home rolls an idea into the prompt and Explore has example stories that open as a ready board", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("ms-map", "board"));
   await page.goto("/");
   const idea = page.getByLabel("Your story idea");
-  await page.getByRole("group", { name: "Ideas to try" }).getByRole("button").nth(1).click();
+  await button(page, "Roll an idea").click();
   await expect(idea).not.toHaveValue("");
   const first = await idea.inputValue();
-  await button(page, "Surprise me").click();
+  await button(page, "Roll an idea").click();
   await expect(idea).not.toHaveValue(first);
 
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Explore" }).click();
   await page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ }).click();
   const board = page.getByRole("main", { name: "Story Map" });
   await expect(board.getByRole("article", { name: "Character: Mio" })).toBeVisible();
@@ -566,5 +567,6 @@ test("home offers ideas to click and example stories that open as a ready board"
   await expect(board.getByRole("article", { name: "Character: Mio Tan" })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Second Bell", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Explore" }).click();
   await expect(page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ })).toBeVisible();
 });

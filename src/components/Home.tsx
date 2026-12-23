@@ -16,8 +16,8 @@ export function Home() {
   const [data, setData] = useState<{ projects: Entry[]; provider: ProviderInfo } | null>(null);
   const [error, setError] = useState(""), [idea, setIdea] = useState(""), [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false), [shelf, setShelf] = useState<ProjectStatus>("active"), [find, setFind] = useState("");
-  // Three ideas to click, changed by "Surprise me". Fixed text, no model involved.
-  const [turn, setTurn] = useState(0), ideas = [0, 1, 2].map(i => IDEAS[(turn * 3 + i) % IDEAS.length]);
+  // The dice puts a ready idea in the box, a different one each roll. Fixed text, no model involved.
+  const [turn, setTurn] = useState(0);
   const [page, setPage] = useState<"home" | "library" | "explore">("home");
   const open = (to: typeof page) => { setPage(to); setFind(""); if (to !== "library") setShelf("active"); };
   const [deleting, setDeleting] = useState<Entry | null>(null), [typed, setTyped] = useState(""), [renaming, setRenaming] = useState("");
@@ -61,7 +61,7 @@ export function Home() {
   const latest = projects.find(p => p.status === "active");
   const can = idea.trim() || files.length;
   // Your own stories come first. Examples lead only while the shelf is empty.
-  const examples = page !== "library" && <section className="shelf examples" aria-labelledby="examples-title"><div><h2 id="examples-title" className="t16 w6">Start from an example</h2>
+  const examples = <section className="shelf examples" aria-labelledby="examples-title"><div><h2 id="examples-title" className="t16 w6">Start from an example</h2>
         <p className="c2">Open one, move things around, change anything. It becomes your own copy.</p></div>
         <ul className="samples">{SAMPLES.map(x => <li key={x.id}><button className="sample" disabled={busy} style={{ "--a": x.art[0], "--b": x.art[1] } as React.CSSProperties}
           onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { sample: x.id })).id)}>
@@ -94,9 +94,8 @@ export function Home() {
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) void start(); } }} />
           {files.length > 0 && <ul className="chips">{files.map((f, i) => <li key={i} className="chip g1"><Icon name="photo" size={14} />{f.name}
             <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))}><Icon name="x" size={12} /></button></li>)}</ul>}
-          <div className="ideas" role="group" aria-label="Ideas to try"><button type="button" className="idea lucky" onClick={() => { const next = turn + 1; setTurn(next); setIdea(IDEAS[(next * 3) % IDEAS.length]); box.current?.focus(); }}><Icon name="sparkles" size={14} />Surprise me</button>
-            {ideas.map(x => <button type="button" key={x} className="idea" onClick={() => { setIdea(x); box.current?.focus(); }}>{x}</button>)}</div>
           <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
+            <button type="button" className="btn sm dice" aria-label="Roll an idea" title="Roll an idea" onClick={() => { const next = turn + 1; setTurn(next); setIdea(IDEAS[(next * 3) % IDEAS.length]); box.current?.focus(); }}><Icon name="dice-5" /></button>
             <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
         </form>
         <div className="bar wrap hero-actions"><button className="btn blank-start" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { view: "workshop" })).id)}><Icon name="plus" />Blank project</button>
@@ -120,7 +119,6 @@ export function Home() {
             shelf === "trashed" ? { label: "Delete forever", icon: "trash", danger: true, run: () => { setTyped(""); setDeleting(p); } }
               : { label: "Move to Trash", icon: "trash", danger: true, run: () => change(p, { status: "trashed" }, "Moved to Trash.", { status: p.status }) }]} />
         </li>; })}</ul></section>}
-      {page === "home" && examples}
     </main>
     {deleting && <Modal title="Delete this project forever?" onClose={() => setDeleting(null)}>
       <p>This removes <strong>{deleting.title}</strong>, including its story, pictures and every saved version. It can’t be undone.</p>
