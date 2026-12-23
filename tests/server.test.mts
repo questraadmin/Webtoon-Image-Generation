@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -14,7 +14,7 @@ const { queueIdle } = await import("../src/server/jobs.ts");
 const { spending } = await import("../src/server/spend.ts");
 const { setProvider } = await import("../src/server/providers/index.ts");
 const { ProviderRefused } = await import("../src/server/providers/types.ts");
-const { newPanel, newSequence } = await import("../src/domain/strip.ts");
+const { newLetter, newPanel, newSequence } = await import("../src/domain/strip.ts");
 
 const origin = "http://127.0.0.1:3000";
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -134,22 +134,76 @@ test("failures and stopped requests are recorded, and trying again works", async
   assert.deepEqual((await drawing()).jobs.map((j: any) => j.status).sort(), ["cancelled", "failed", "succeeded"]);
 });
 
-test("a duplicate is complete and independent", async () => {
+test("a duplicate preserves writing and history, relinks art, and starts private", async () => {
   const { p, chapterId, doc } = await setup();
   const asset = (await api("POST", `${p}/assets`, png())).data;
-  doc.sequences[0].panels[0].assetId = asset.id;
-  assert.equal((await api("PUT", `${p}/chapters/${chapterId}`, { rev: 2, doc })).status, 200);
+  await api("PATCH", `${p}/assets/${asset.id}`, { mayShare: true });
+  await api("PATCH", p, { partnerId: "luna", allow: true });
   const hero = (await api("POST", `${p}/cards`, { kind: "character", title: "Ren" })).data;
-  await api("POST", `${p}/refs`, { assetId: asset.id, cardId: hero.id, role: "sheet" });
-  const { data: { id } } = await api("POST", `${p}/duplicate`), copy = (await api("GET", `/projects/${id}`)).data;
-  assert.equal(copy.references[0].cardId, copy.cards[0].id);
-  assert.notEqual(copy.cards[0].id, hero.id);
-  const strip = (await api("GET", `/projects/${id}/chapters/${copy.project.chapterId}`)).data.doc;
-  assert.equal(strip.sequences[0].panels[0].assetId, copy.assets[0].id);
+  const writing = `The note reads ${hero.id}.`;
+  const scene = (await api("POST", `${p}/cards`, { kind: "scene", title: writing, body: writing })).data;
+  await api("PATCH", `${p}/cards/${scene.id}`, { rev: 1, body: writing + " In red ink." });
+  await api("POST", `${p}/links`, { fromId: scene.id, toId: hero.id, label: writing });
+  await api("POST", `${p}/refs`, { assetId: asset.id, cardId: hero.id, role: "sheet", label: writing });
+
+  const seq = doc.sequences[0], panel = seq.panels[0];
+  panel.id = "legacy-panel";
+  const take = (await api("POST", `${p}/takes`, { panelId: panel.id, assetId: asset.id })).data;
+  Object.assign(panel, { assetId: asset.id, takeId: take.id, brief: writing, alt: writing });
+  Object.assign(seq, { sceneId: scene.id, title: writing, letters: [newLetter({ panelId: panel.id, text: writing })] });
+  assert.equal((await api("PUT", `${p}/chapters/${chapterId}`, { rev: 2, doc })).status, 200);
+  await api("POST", `${p}/chapters/${chapterId}/versions`, { label: writing });
+  const reply = await api("POST", `${p}/messages`, { text: writing, offline: true, context: [{ type: "panel", id: panel.id, label: writing, detail: writing }] });
+  run("UPDATE messages SET proposals=? WHERE id=?", JSON.stringify([
+    { id: crypto.randomUUID(), state: "open", type: "revise", cardId: scene.id, title: writing, body: writing },
+  ]), reply.data[0].id);
+
+  const { data: { id } } = await api("POST", `${p}/duplicate`);
+  const path = `/projects/${id}`, copy = (await api("GET", path)).data;
+  assert.equal(copy.project.partnerId, "offline");
+  assert.deepEqual(copy.project.allowed, []);
+  assert.equal(copy.assets[0].mayShare, false);
+  assert.equal((await api("GET", p)).data.assets[0].mayShare, true);
+  const [copiedHero, copiedScene] = copy.cards;
+  assert.equal(copy.references[0].cardId, copiedHero.id);
+  assert.equal(copy.references[0].label, writing);
+  assert.notEqual(copiedHero.id, hero.id);
+  assert.deepEqual([copy.links[0].fromId, copy.links[0].toId, copy.links[0].label], [copiedScene.id, copiedHero.id, writing]);
+  const chapters = `${path}/chapters/${copy.project.chapterId}`;
+  const strip = (await api("GET", chapters)).data.doc;
+  const copiedSequence = strip.sequences[0], copiedPanel = copiedSequence.panels[0];
+  const copiedTake = (await api("GET", `${path}/drawing`)).data.takes[0];
+  assert.notEqual(copiedPanel.id, panel.id);
+  assert.deepEqual([copiedPanel.assetId, copiedPanel.takeId, copiedTake.panelId], [copy.assets[0].id, copiedTake.id, copiedPanel.id]);
+  assert.deepEqual([copiedSequence.sceneId, copiedSequence.title, copiedPanel.brief, copiedPanel.alt], [copiedScene.id, writing, writing, writing]);
+  assert.deepEqual([copiedSequence.letters[0].panelId, copiedSequence.letters[0].text], [copiedPanel.id, writing]);
+  const [mine, partner] = copy.messages;
+  assert.equal(mine.text, writing);
+  assert.deepEqual(mine.context[0], { type: "panel", id: copiedPanel.id, label: writing, detail: writing });
+  assert.deepEqual([partner.proposals[0].cardId, partner.proposals[0].body], [copiedScene.id, writing]);
+  const cardHistory = (await api("GET", `${path}/cards/${copiedScene.id}/versions`)).data;
+  assert.deepEqual(cardHistory.map((v: { body: string }) => v.body), [writing + " In red ink.", writing]);
+  const chapterHistory = (await api("GET", chapters + "/versions")).data;
+  assert.equal(chapterHistory[0].label, writing);
+  const restored = await api("POST", chapters + "/versions/" + chapterHistory[0].id);
+  assert.deepEqual(restored.data.doc, strip);
+
   await api("PATCH", p, { status: "trashed" });
   assert.equal((await api("DELETE", p, { confirm: "wrong" })).status, 400);
   assert.equal((await api("DELETE", p, { confirm: "Test story" })).status, 200);
   assert.deepEqual((await api("GET", `/assets/${copy.assets[0].id}`)).data, png());
+});
+
+test("a failed duplicate cleans up any copied asset files", async () => {
+  const { p } = await setup();
+  await api("POST", `${p}/assets`, png());
+  const missing = (await api("POST", `${p}/assets`, png())).data;
+  const assets = join(root, "assets");
+  unlinkSync(join(assets, missing.id));
+  const files = readdirSync(assets).sort(), projects = (await api("GET", "/home")).data.projects.length;
+  assert.equal((await api("POST", `${p}/duplicate`)).status, 500);
+  assert.deepEqual(readdirSync(assets).sort(), files);
+  assert.equal((await api("GET", "/home")).data.projects.length, projects);
 });
 
 test("a paid service cannot spend past the limits", async t => {
