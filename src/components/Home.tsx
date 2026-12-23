@@ -75,7 +75,7 @@ export function Home() {
   return <div className={"room home" + (slim ? " slim" : "")}>
     <aside className="gp side">
       <div className="brand"><span className="mark" aria-hidden="true" /><span className="brand-name">Manga Studio</span>
-        <button className="btn q ic sm fold" aria-label={slim ? "Open the menu" : "Collapse the menu"} title={slim ? "Open the menu" : "Collapse the menu"} aria-expanded={!slim} onClick={fold}><Icon name={slim ? "layout-sidebar-left-expand" : "layout-sidebar-left-collapse"} /></button></div>
+        <button className="btn q ic sm menu-fold" aria-label={slim ? "Open the menu" : "Collapse the menu"} title={slim ? "Open the menu" : "Collapse the menu"} aria-expanded={!slim} onClick={fold}><Icon name={slim ? "layout-sidebar-left-expand" : "layout-sidebar-left-collapse"} /></button></div>
       <nav aria-label="Main">
         <button className="row" title="Home" aria-current={page === "home" ? "page" : undefined} onClick={() => open("home")}><Icon name="home" /><span className="row-text">Home</span></button>
         <button className="row" title="Create" onClick={() => { open("home"); setTimeout(() => box.current?.focus()); }}><Icon name="sparkles" /><span className="row-text">Create</span></button>

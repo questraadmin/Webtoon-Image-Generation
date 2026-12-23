@@ -549,6 +549,11 @@ test("home rolls an idea into the prompt and Explore has example stories that op
   await page.addInitScript(() => localStorage.setItem("ms-map", "board"));
   await page.goto("/");
   const idea = page.getByLabel("Your story idea");
+  // The left menu folds to icons and opens again.
+  await button(page, "Collapse the menu").click();
+  await expect(page.getByText("Manga Studio", { exact: true })).toBeHidden();
+  await button(page, "Open the menu").click();
+  await expect(page.getByText("Manga Studio", { exact: true })).toBeVisible();
   await button(page, "Roll an idea").click();
   await expect(idea).not.toHaveValue("");
   const first = await idea.inputValue();
