@@ -62,6 +62,9 @@ ALTER TABLE cards ADD COLUMN color TEXT NOT NULL DEFAULT '';
 CREATE TABLE board_items(id TEXT PRIMARY KEY, projectId TEXT NOT NULL REFERENCES projects ON DELETE CASCADE, kind TEXT NOT NULL,
   assetId TEXT REFERENCES assets ON DELETE CASCADE, label TEXT NOT NULL DEFAULT '', x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, createdAt INTEGER NOT NULL);
 CREATE INDEX board_items_project ON board_items(projectId);
+`, `
+-- The Plan step: the idea, the answers so far, and whether the board has been built from them.
+ALTER TABLE projects ADD COLUMN plan TEXT;
 `];
 
 export function openDatabase(file: string) {

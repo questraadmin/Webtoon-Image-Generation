@@ -34,7 +34,7 @@ export function Home() {
     try { router.push(`/p/${await work()}`); } catch (e) { toast.show((e as Error).message, { bad: true }); setBusy(false); void load(); }
   }
   const start = () => begin(async () => {
-    const { id } = await api<{ id: string }>("POST", "/projects", { idea });
+    const { id } = await api<{ id: string }>("POST", "/projects", { idea, plan: true });
     for (const file of files) { const a = await upload<Asset>(id, file); await api("POST", `/projects/${id}/refs`, { assetId: a.id, role: "other", label: a.name.replace(/\.\w+$/, "") }); }
     return id;
   });

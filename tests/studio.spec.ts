@@ -26,6 +26,7 @@ test("the whole creator journey", async ({ page }, info) => {
   // 1. Create an original project from an idea
   await page.getByLabel("Your story idea").fill("A clockmaker finds a door that only opens at 3:07 in the morning.");
   await button(page, "Start").click();
+  await button(page, "Skip the questions").click();
 
   // 2, 4. Develop the story with the partner; suggestions wait for approval
   const partner = page.getByRole("region", { name: "Creative partner" });
@@ -509,6 +510,7 @@ test("choosing a partner, checking what is sent, and comparing answers", async (
   await page.goto("/");
   await page.getByLabel("Your story idea").fill("A girl repairs radios on an island.");
   await button(page, "Start").click();
+  await button(page, "Skip the questions").click();
   const partner = page.getByRole("region", { name: "Creative partner" });
   await partner.getByRole("button", { name: "Keep", exact: true }).click();
   await partner.getByRole("button", { name: /^Change partner/ }).click();
@@ -575,4 +577,35 @@ test("home rolls an idea into the prompt and Explore has example stories that op
   await expect(page.getByRole("link", { name: /^Continue in Story Map: Second Bell/ })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Explore" }).click();
   await expect(page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ })).toBeVisible();
+});
+
+test("an idea is planned with questions before the board is built", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Your story idea").fill("A girl repairs radios on an island.");
+  await button(page, "Start").click();
+  // The idea names a place, so the partner does not ask about the world.
+  const plan = page.getByRole("main", { name: "Story plan" }), partner = page.getByRole("complementary", { name: "Creative partner" });
+  await expect(plan.getByText("Already in your idea")).toBeVisible();
+  await expect(partner.getByText("Question 1 of 5")).toBeVisible();
+  // A picture choice, an answer in your own words, a skip, and letting the partner decide.
+  await partner.getByRole("button", { name: /^Quiet and watchful/ }).click();
+  await expect(plan.getByText("Quiet and watchful. Notices what everyone else walks past.")).toBeVisible();
+  await partner.getByRole("textbox", { name: "Something else they want" }).fill("To hear her mother's voice on the air again");
+  await partner.getByRole("button", { name: "Use this" }).click();
+  await button(page, "Skip for now").click();
+  await expect(plan.getByText("Left for later")).toBeVisible();
+  await button(page, "You decide").click();
+  await partner.getByRole("button", { name: /^A quiet ordinary day/ }).click();
+  // An answer can be changed from the plan before anything is built.
+  await expect(partner.getByRole("heading", { name: "Ready to see it unfold?" })).toBeVisible();
+  await plan.getByRole("button", { name: /^Main character/ }).click();
+  await partner.getByRole("button", { name: /^Loud and kind/ }).click();
+  await expect(plan.getByText("Loud and kind. Says too much, means all of it, helps anyway.")).toBeVisible();
+  await button(page, "See it unfold").click();
+  // The answers become cards on the board, in the creator's own words.
+  await expect(page.locator(".tile", { hasText: "To hear her mother's voice on the air again" })).toBeVisible();
+  await expect(page.locator(".tile")).toHaveCount(4);
+  // List cards show their text in full height, not as thin strips.
+  expect((await page.locator(".tile", { hasText: "Look and feel" }).boundingBox())!.height).toBeGreaterThan(60);
+  await expect(page.getByRole("navigation", { name: "Project" })).toBeVisible();
 });

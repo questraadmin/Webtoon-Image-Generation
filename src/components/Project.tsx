@@ -6,6 +6,7 @@ import type { Asset, ContextItem, Snapshot, View } from "../domain/types.ts";
 import { api, upload } from "./client.ts";
 import { CardEditor } from "./CardEditor.tsx";
 import { Reader } from "./Reader.tsx";
+import { PlanStep } from "./PlanStep.tsx";
 import { References } from "./References.tsx";
 import { StoryMap } from "./StoryMap.tsx";
 import { StudioContext, type Drawing, type Region, type Selection, type Studio } from "./studio.ts";
@@ -61,17 +62,20 @@ export function Project({ id }: { id: string }) {
   const studio: Studio = { ...snap, chapter, drawing, refreshDrawing, refresh, act, toast, view, go, openChapter, selection: selected, select, region: selected?.type === "panel" && findPanel(doc!, selected.id) ? region : null, setRegion,
     cardId, selectCard, editCard: setEditing, extra, setExtra, path, addArtwork };
   const [icon, label] = SAVE[chapter.save];
+  // A story started from an idea is planned first. The rooms open once the board has been built.
+  const planning = snap.project.plan && !snap.project.plan.done ? snap.project.plan : null;
   return <StudioContext value={studio}><div className="room project">
     <header className="top"><h1 className="sr">{snap.project.title}</h1>
       <Link href="/" className="btn q" onClick={() => void flush()}><Icon name="arrow-left" />Home</Link>
       <Commit label="Project title" className="title" value={snap.project.title} maxLength={200} onSave={t => void act(() => api("PATCH", path, { title: t }))} />
-      <nav className="seg views" aria-label="Project">{VIEWS.map(([key, name, i]) => <button key={key} aria-current={view === key ? "page" : undefined} aria-pressed={view === key} onClick={() => go(key)}><Icon name={i} />{name}</button>)}</nav>
+      {planning ? <ol className="seg steps" aria-label="Steps">{["Idea", "Plan", "Story", "Panels", "Read"].map((name, i) => <li key={name} className={i < 1 ? "done" : i === 1 ? "on" : ""} aria-current={i === 1 ? "step" : undefined}>{i < 1 && <Icon name="check" size={12} />}{name}</li>)}</ol>
+      : <nav className="seg views" aria-label="Project">{VIEWS.map(([key, name, i]) => <button key={key} aria-current={view === key ? "page" : undefined} aria-pressed={view === key} onClick={() => go(key)}><Icon name={i} />{name}</button>)}</nav>}
       <span className={"save " + chapter.save} role="status"><Icon name={icon} size={14} />{label}</span>
     </header>
     {snap.project.status !== "active" && <div className="notice" role="status">This project is {snap.project.status === "archived" ? "archived" : "in Trash"}.<button className="btn sm" onClick={() => void act(() => api("PATCH", path, { status: "active" }))}>Move back to projects</button></div>}
     {chapter.save === "conflict" && <div className="notice" role="alert">This chapter was changed in another window, so your latest edits here were not saved.
       <button className="btn sm" onClick={() => void chapter.reload()}>Load the newer copy</button></div>}
-    {view === "map" && <StoryMap />}{view === "refs" && <References />}{view === "workshop" && <Workshop />}{view === "read" && <Reader />}
+    {planning ? <PlanStep path={path} plan={planning} refresh={refresh} toast={toast} /> : <>{view === "map" && <StoryMap />}{view === "refs" && <References />}{view === "workshop" && <Workshop />}{view === "read" && <Reader />}</>}
     {editing && <CardEditor key={"id" in editing ? editing.id : "new"} start={editing} onClose={() => setEditing(null)} />}
     {toastNode}
   </div></StudioContext>;

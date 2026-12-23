@@ -19,6 +19,7 @@ import { defaultPartner, textProvider, textProviders } from "./text/index.ts";
 import { ProviderRefused } from "./providers/types.ts";
 import { buildContext, buildTurns, readReply, taskFor } from "../domain/text.ts";
 import { imageProvider, nextOutcome, rehearse } from "./providers/index.ts";
+import { buildPlan, newPlan, PLAN_KEYS, type Plan } from "../domain/planning.ts";
 import { SAMPLES } from "../domain/samples.ts";
 
 class HttpError extends Error {
@@ -52,8 +53,8 @@ function found<T>(row: T | undefined): T {
   if (!row) throw new HttpError(404, "That no longer exists.");
   return row;
 }
-type ProjectRow = Omit<Project, "allowed"> & { allowed: string };
-const toProject = (x: ProjectRow): Project => ({ ...x, allowed: JSON.parse(x.allowed) });
+type ProjectRow = Omit<Project, "allowed" | "plan"> & { allowed: string; plan: string | null };
+const toProject = (x: ProjectRow): Project => ({ ...x, allowed: JSON.parse(x.allowed), plan: x.plan ? JSON.parse(x.plan) as Plan : null });
 const project = (p: string) => toProject(found(one<ProjectRow>("SELECT * FROM projects WHERE id=?", p)));
 const touch = (p: string) => run("UPDATE projects SET updatedAt=? WHERE id=?", now(), p);
 const nextSort = (table: "cards" | "chapters", p: string) =>
@@ -329,8 +330,10 @@ const routes: [string, string, Handler][] = [
     const sample = body.sample === undefined ? null : found(SAMPLES.find(x => x.id === body.sample));
     const name = text(body.title ?? "", 200).trim() || sample?.title || shortTitle(idea, 6) || "Untitled story";
     const view = oneOf(body.view ?? "map", ["map", "refs", "workshop", "read"]);
+    // With a Plan step the partner asks its questions first, and nothing is filed until the creator says go.
+    const planning = body.plan === true && !!idea && !sample;
     transaction(() => {
-      run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId,view) VALUES(?,?,?,?,?,?)", id, name, now(), now(), defaultPartner(), view);
+      run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId,view,plan) VALUES(?,?,?,?,?,?,?)", id, name, now(), now(), defaultPartner(), view, planning ? JSON.stringify(newPlan(idea)) : null);
       run("UPDATE projects SET chapterId=? WHERE id=?", addChapter(id, "Chapter 1"), id);
       // An example opens as a board that is already laid out, ready to change.
       if (sample) {
@@ -340,10 +343,35 @@ const routes: [string, string, Handler][] = [
       }
     });
     // A real model can take a minute. Open the project at once and let the reply arrive there.
-if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline") await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); }
+if (idea && !planning) { const reply = talk(id, idea, []); if (defaultPartner() === "offline") await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); }
     return { id };
   }],
   ["GET", P, ({ p }) => snapshot(p)],
+  // One answer at a time. An empty answer takes it back; `skip` leaves that part for later.
+  ["PATCH", P + "/plan", ({ p, body }) => {
+    const plan = found(project(p).plan ?? undefined), key = oneOf(body.key, PLAN_KEYS);
+    if (plan.done) throw new Invalid("This story has already been built from its plan.");
+    const answer = body.skip === true ? "" : text(body.answer ?? "", 600, "The answer").trim();
+    delete plan.answers[key]; plan.skipped = plan.skipped.filter(k => k !== key);
+    if (answer) plan.answers[key] = answer; else if (body.skip === true) plan.skipped.push(key);
+    run("UPDATE projects SET plan=?,updatedAt=? WHERE id=?", JSON.stringify(plan), now(), p);
+    return { plan };
+  }],
+  // "See it unfold": the answers become cards on the board. `skip` drops the plan and files the idea the old way.
+  ["POST", P + "/plan/build", async ({ p, body }) => {
+    const plan = found(project(p).plan ?? undefined);
+    if (plan.done) return { plan };
+    plan.done = true;
+    if (body.skip === true) { run("UPDATE projects SET plan=?,updatedAt=? WHERE id=?", JSON.stringify(plan), now(), p); const reply = talk(p, plan.idea, []); if (project(p).partnerId === "offline") await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); return { plan }; }
+    const built = buildPlan(plan);
+    transaction(() => {
+      const made = new Map(built.cards.map(c => [c.key, addCard(p, { kind: c.kind, title: c.title, body: c.body, x: c.x, y: c.y }).id]));
+      for (const [from, to, label] of built.links) run("INSERT INTO links VALUES(?,?,?,?,?)", randomUUID(), p, made.get(from)!, made.get(to)!, label);
+      for (const z of built.zones) run("INSERT INTO board_items(id,projectId,kind,assetId,label,x,y,w,h,createdAt) VALUES(?,?,'zone',NULL,?,?,?,?,?,?)", randomUUID(), p, z.label, z.x, z.y, z.w, z.h, now());
+      run("UPDATE projects SET plan=?,updatedAt=? WHERE id=?", JSON.stringify(plan), now(), p);
+    });
+    return { plan };
+  }],
   ["PATCH", P, ({ p, body }) => {
     const old = project(p);
     if (body.chapterId !== undefined) chapter(p, text(body.chapterId, 64));

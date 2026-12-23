@@ -7,6 +7,8 @@ export type Project = {
   view: View; chapterId: string | null; partnerId: string;
   /** Outside services the creator lets read this project. */
   allowed: string[];
+  /** The questions asked before the board is built. Empty for projects that never had a Plan step. */
+  plan: import("./planning.ts").Plan | null;
 };
 export const CARD_KINDS = ["premise", "character", "world", "arc", "scene", "style", "note"] as const;
 export type CardKind = typeof CARD_KINDS[number];
