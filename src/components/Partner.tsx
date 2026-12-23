@@ -106,7 +106,7 @@ export function Partner({ fold }: { fold?: ReactNode }) {
         onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!waiting) void send(); } }} />
       <div className="bar"><Menu label="Add context" icon="plus" up items={s.cards.length ? s.cards.slice(0, 40).map(c => ({ label: c.title, icon: KIND[c.kind].icon, disabled: context.some(x => x.id === c.id),
         run: () => { setMuted(""); s.setExtra([...s.extra, { type: "card", id: c.id, label: c.title, detail: c.body.slice(0, 4000) }]); } })) : [{ label: "No story cards yet", disabled: true, run: () => {} }]} />
-        <button type="button" className="btn q sm" onClick={() => setDialog("sent")}>See what’s sent</button><span className="grow" /><button className="btn p ic" aria-label="Send message" disabled={waiting}><Icon name="arrow-up" /></button></div>
+        <button type="button" className="btn q sm word" title="See what’s sent" onClick={() => setDialog("sent")}><Icon name="eye" />See what’s sent</button><span className="grow" /><button className="btn p ic" aria-label="Send message" disabled={waiting}><Icon name="arrow-up" /></button></div>
     </form>
     {dialog === "choose" && <ChoosePartner onClose={() => setDialog(null)} />}{dialog === "sent" && <WhatIsSent text={text} context={context} onClose={() => setDialog(null)} />}
   </section>;

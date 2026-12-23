@@ -420,3 +420,9 @@ body{background:radial-gradient(900px 520px at 8% -12%,rgba(255,122,47,.22),tran
 .nudge{padding:7px 10px 7px 12px;gap:8px 10px;border-radius:var(--radius-md)}.nudge p{font-size:13px;line-height:18px}.nudge>.ti{font-size:16px}
 .log>p.c2:first-child{font-size:13px;line-height:19px;color:var(--ink-3)}
 @media(pointer:coarse){.board-ui.float .btn{height:44px}}
+/* Icon-first controls: the word stays as the button's name and its hover tip, the icon is what you see. */
+.btn.word,.seg button.word{font-size:0!important;gap:0!important;width:32px;padding:0!important;justify-content:center}
+.btn.word .ti,.seg button.word .ti{font-size:17px}.btn.sm.word{width:28px}.btn.sm.word .ti{font-size:16px}
+.seg button.word{height:26px;width:30px;display:inline-flex;align-items:center}
+.board-ui.float .btn.word{width:34px;height:30px}
+@media(pointer:coarse){.btn.word,.board-ui.float .btn.word{width:44px;height:44px}}

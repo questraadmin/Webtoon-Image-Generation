@@ -73,7 +73,7 @@ export function StoryMap() {
   const [mode, setMode] = useState<"board" | "list">("board");
   useEffect(() => { try { if (localStorage.getItem("ms-map") === "list") setMode("list"); } catch { /* keep the board */ } }, []);
   const show = (m: "board" | "list") => { setMode(m); try { localStorage.setItem("ms-map", m); } catch { /* not remembered */ } };
-  const toggle = <Seg label="Story Map view" value={mode} onChange={show} options={[["board", "Board"], ["list", "List"]]} />;
+  const toggle = <Seg label="Story Map view" value={mode} onChange={show} options={[["board", "Board", "layout-board"], ["list", "List", "list"]]} />;
   if (mode === "board") return <div className="split">
     <div className="board-wrap">
       <Board fresh={fresh} />

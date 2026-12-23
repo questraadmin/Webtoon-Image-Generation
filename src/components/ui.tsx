@@ -33,7 +33,7 @@ export function Menu({ label, icon = "dots", items, text, className = "btn q ic 
     else return;
     e.preventDefault(); e.stopPropagation();
   }}>
-    <button type="button" className={className} aria-label={text ? undefined : label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={icon} />{text}</button>
+    <button type="button" className={className} aria-label={text ? undefined : label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name={icon} />{text}</button>
     {open && <div className={"menu g2 pop" + (up ? " up" : "")} role="menu" aria-label={label}>{items.map(item =>
       <button type="button" key={item.label} role="menuitem" className={"mi" + (item.danger ? " danger" : "")} disabled={item.disabled}
         onClick={() => { setOpen(false); item.run(); }}>{item.icon && <Icon name={item.icon} />}{item.label}</button>)}</div>}
@@ -58,9 +58,9 @@ export const pickFiles = (many: boolean) => new Promise<File[]>(done => {
   input.oncancel = () => done([]);
   input.click();
 });
-export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
-  return <div className="seg" role="group" aria-label={label}>{options.map(([v, name]) =>
-    <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}</div>;
+export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string, string?])[]; onChange: (v: T) => void }) {
+  return <div className="seg" role="group" aria-label={label}>{options.map(([v, name, icon]) =>
+    <button type="button" key={v} aria-pressed={v === value} title={icon ? name : undefined} className={icon ? "word" : undefined} onClick={() => onChange(v)}>{icon && <Icon name={icon} />}{name}</button>)}</div>;
 }
 /** Text fields that save when you leave them, and never lose focus mid-word. */
 export function Commit({ value, onSave, onDone, label, className = "inp", ...rest }: { value: string; onSave: (v: string) => void; onDone?: () => void; label: string; className?: string; maxLength?: number }) {

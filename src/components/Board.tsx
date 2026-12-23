@@ -310,10 +310,10 @@ export function Board({ fresh }: { fresh?: string | null }) {
     </div>}
 
     <div className="g2 float bottom board-ui" role="toolbar" aria-label="Board tools">
-      <button className="btn q" onClick={() => begin("note")}><Icon name="note" />Note</button>
-      <Menu label="Add a story card" text="Card" icon="cards" className="btn q" up items={KINDS.filter(k => k !== "note").map(k => ({ label: KIND[k].name, icon: KIND[k].icon, run: () => begin(k) }))} />
-      <Menu label="Add a picture" text="Picture" icon="photo" className="btn q" up items={[{ label: "Choose pictures", icon: "upload", run: () => void pickFiles(true).then(f => addPictures(f)) }, { label: "Sketch one", icon: "brush", run: () => setSketch(true) }]} />
-      <button className="btn q" onClick={addZone}><Icon name="border-corners" />Group</button><i className="rule" />
+      <button className="btn q word" title="Add a sticky note" onClick={() => begin("note")}><Icon name="note" />Note</button>
+      <Menu label="Add a story card" text="Card" icon="cards" className="btn q word" up items={KINDS.filter(k => k !== "note").map(k => ({ label: KIND[k].name, icon: KIND[k].icon, run: () => begin(k) }))} />
+      <Menu label="Add a picture" text="Picture" icon="photo" className="btn q word" up items={[{ label: "Choose pictures", icon: "upload", run: () => void pickFiles(true).then(f => addPictures(f)) }, { label: "Sketch one", icon: "brush", run: () => setSketch(true) }]} />
+      <button className="btn q word" title="Add a group" onClick={addZone}><Icon name="marquee-2" />Group</button><i className="rule" />
       <button className="btn q ic" aria-label="Zoom out" onClick={() => zoom(1 / 1.25)}><Icon name="minus" /></button>
       <button className="btn q pct" aria-label="Zoom to 100%" onClick={() => zoom(1 / v.k)}>{Math.round(v.k * 100)}%</button>
       <button className="btn q ic" aria-label="Zoom in" onClick={() => zoom(1.25)}><Icon name="plus" /></button>

@@ -96,7 +96,7 @@ export function Home() {
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) void start(); } }} />
           {files.length > 0 && <ul className="chips">{files.map((f, i) => <li key={i} className="chip g1"><Icon name="photo" size={14} />{f.name}
             <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))}><Icon name="x" size={12} /></button></li>)}</ul>}
-          <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
+          <div className="bar"><button type="button" className="btn sm word" title="Add reference pictures" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
             <button type="button" className="btn sm dice" aria-label="Roll an idea" title="Roll an idea" onClick={() => { const next = turn + 1; setTurn(next); setIdea(IDEAS[(next * 3) % IDEAS.length]); box.current?.focus(); }}><Icon name="dice-5" /></button>
             <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
         </form>
