@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { IDEAS, SAMPLES } from "../domain/samples.ts";
 import { newPanel, newSequence, STRIP_WIDTH, TONES } from "../domain/strip.ts";
 import type { Asset, Cover, Project, ProjectStatus, ProviderInfo } from "../domain/types.ts";
 import { ago, api, assetUrl, upload } from "./client.ts";
@@ -15,6 +16,8 @@ export function Home() {
   const [data, setData] = useState<{ projects: Entry[]; provider: ProviderInfo } | null>(null);
   const [error, setError] = useState(""), [idea, setIdea] = useState(""), [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false), [shelf, setShelf] = useState<ProjectStatus>("active"), [find, setFind] = useState("");
+  // Three ideas to click, changed by "Surprise me". Fixed text, no model involved.
+  const [turn, setTurn] = useState(0), ideas = [0, 1, 2].map(i => IDEAS[(turn * 3 + i) % IDEAS.length]);
   const [deleting, setDeleting] = useState<Entry | null>(null), [typed, setTyped] = useState(""), [renaming, setRenaming] = useState("");
   const load = useCallback(() => api<{ projects: Entry[]; provider: ProviderInfo }>("GET", "/home").then(d => { setData(d); setError(""); }, e => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
@@ -55,6 +58,14 @@ export function Home() {
   const shown = projects.filter(p => p.status === shelf && p.title.toLowerCase().includes(find.trim().toLowerCase()));
   const latest = projects.find(p => p.status === "active");
   const can = idea.trim() || files.length;
+  // Your own stories come first. Examples lead only while the shelf is empty.
+  const examples = shelf === "active" && !find && <section className="shelf examples" aria-labelledby="examples-title"><div><h2 id="examples-title" className="t16 w6">Start from an example</h2>
+        <p className="c2">Open one, move things around, change anything. It becomes your own copy.</p></div>
+        <ul className="samples">{SAMPLES.map(x => <li key={x.id}><button className="sample" disabled={busy} style={{ "--a": x.art[0], "--b": x.art[1] } as React.CSSProperties}
+          onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { sample: x.id })).id)}>
+          <span className="sample-art" aria-hidden="true"><i /><i /><i /><b>{x.title}</b></span>
+          <span className="sample-text"><span className="tag">{x.genre}</span><strong>{x.title}</strong><span className="c2">{x.line}</span>
+            <span className="c3 t12">{x.cards.length} cards on the board</span></span></button></li>)}</ul></section>;
   return <div className="room home">
     <aside className="gp side">
       <div className="brand"><span className="mark" aria-hidden="true" />Manga Studio</div>
@@ -73,6 +84,8 @@ export function Home() {
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) void start(); } }} />
           {files.length > 0 && <ul className="chips">{files.map((f, i) => <li key={i} className="chip g1"><Icon name="photo" size={14} />{f.name}
             <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))}><Icon name="x" size={12} /></button></li>)}</ul>}
+          <div className="ideas" role="group" aria-label="Ideas to try"><button type="button" className="idea lucky" onClick={() => { const next = turn + 1; setTurn(next); setIdea(IDEAS[(next * 3) % IDEAS.length]); box.current?.focus(); }}><Icon name="sparkles" size={14} />Surprise me</button>
+            {ideas.map(x => <button type="button" key={x} className="idea" onClick={() => { setIdea(x); box.current?.focus(); }}>{x}</button>)}</div>
           <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
             <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
         </form>
@@ -85,6 +98,7 @@ export function Home() {
             : <div className="hero-sheet sample-strip"><span /><span /><span /></div>}
         </div>
       </section>}
+      {!projects.length && examples}
       {error && <div className="notice" role="alert">{error}<button className="btn sm" onClick={load}>Try again</button></div>}
       {!data && !error && <p className="c2 pad" role="status">Opening your projects…</p>}
       {data && (projects.length > 0 || shelf !== "active") && <section className="shelf"><h2 className={shelf === "active" ? "sr" : "t16 w6"}>{{ active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
@@ -101,6 +115,7 @@ export function Home() {
             shelf === "trashed" ? { label: "Delete forever", icon: "trash", danger: true, run: () => { setTyped(""); setDeleting(p); } }
               : { label: "Move to Trash", icon: "trash", danger: true, run: () => change(p, { status: "trashed" }, "Moved to Trash.", { status: p.status }) }]} />
         </li>; })}</ul></section>}
+      {projects.length > 0 && examples}
     </main>
     {deleting && <Modal title="Delete this project forever?" onClose={() => setDeleting(null)}>
       <p>This removes <strong>{deleting.title}</strong>, including its story, pictures and every saved version. It can’t be undone.</p>

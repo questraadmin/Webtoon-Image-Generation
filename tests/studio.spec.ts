@@ -541,3 +541,28 @@ test("choosing a partner, checking what is sent, and comparing answers", async (
   await expect(page.getByRole("row", { name: /Creative quality/ })).toContainText("3.0");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("home offers ideas to click and example stories that open as a ready board", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ms-map", "board"));
+  await page.goto("/");
+  const idea = page.getByLabel("Your story idea");
+  await page.getByRole("group", { name: "Ideas to try" }).getByRole("button").nth(1).click();
+  await expect(idea).not.toHaveValue("");
+  const first = await idea.inputValue();
+  await button(page, "Surprise me").click();
+  await expect(idea).not.toHaveValue(first);
+
+  await page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ }).click();
+  const board = page.getByRole("main", { name: "Story Map" });
+  await expect(board.getByRole("article", { name: "Character: Mio" })).toBeVisible();
+  await expect(board.getByRole("article", { name: "Character: Kai" })).toBeVisible();
+  await expect(board.getByRole("button", { name: "Connection: by night" })).toBeVisible();
+  // It is the creator's own copy: changing it leaves the example as it was.
+  await board.getByRole("article", { name: "Character: Mio" }).getByRole("heading").click();
+  await board.getByLabel("Title").fill("Mio Tan");
+  await page.keyboard.press("Escape");
+  await expect(board.getByRole("article", { name: "Character: Mio Tan" })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Second Bell", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ })).toBeVisible();
+});

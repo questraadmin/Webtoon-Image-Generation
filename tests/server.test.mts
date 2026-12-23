@@ -386,3 +386,23 @@ test("the board remembers where things sit without touching what cards say", asy
   await api("DELETE", `${p}/board/items/${picture.id}`);
   assert.equal((await api("GET", p)).data.board.length, 1);
 });
+
+test("an example story opens as a laid-out board that belongs to the creator", async () => {
+  const { SAMPLES } = await import("../src/domain/samples.ts");
+  for (const sample of SAMPLES) {
+    // Every example is complete: unique keys, links that point at its own cards, nothing stacked on the same spot.
+    const keys = sample.cards.map(c => c.key);
+    assert.equal(new Set(keys).size, keys.length);
+    for (const [from, to] of sample.links) assert.ok(keys.includes(from) && keys.includes(to) && from !== to, `${sample.id}: ${from} to ${to}`);
+    assert.equal(new Set(sample.cards.map(c => `${c.x},${c.y}`)).size, keys.length);
+    const { data: { id } } = await api("POST", "/projects", { sample: sample.id });
+    const snap = (await api("GET", `/projects/${id}`)).data;
+    assert.equal(snap.project.title, sample.title);
+    assert.equal(snap.cards.length, sample.cards.length);
+    assert.equal(snap.links.length, sample.links.length);
+    assert.equal(snap.board.length, sample.zones.length);
+    assert.ok(snap.cards.every((c: { x: number | null; source: string }) => c.x !== null && c.source === "you"));
+    assert.equal(snap.messages.length, 0);
+  }
+  assert.equal((await api("POST", "/projects", { sample: "nope" })).status, 404);
+});

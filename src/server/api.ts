@@ -19,6 +19,7 @@ import { defaultPartner, textProvider, textProviders } from "./text/index.ts";
 import { ProviderRefused } from "./providers/types.ts";
 import { buildContext, buildTurns, readReply, taskFor } from "../domain/text.ts";
 import { imageProvider, nextOutcome, rehearse } from "./providers/index.ts";
+import { SAMPLES } from "../domain/samples.ts";
 
 class HttpError extends Error {
   status: number;
@@ -325,11 +326,18 @@ const routes: [string, string, Handler][] = [
       (SELECT title FROM chapters c WHERE c.id=p.chapterId) chapterTitle FROM projects p ORDER BY updatedAt DESC`).map(toProject).map(x => ({ ...x, cover: cover(x) })) })],
   ["POST", "/projects", async ({ body }) => {
     const idea = text(body.idea ?? "", 20000, "The idea").trim(), id = randomUUID();
-    const name = text(body.title ?? "", 200).trim() || shortTitle(idea, 6) || "Untitled story";
+    const sample = body.sample === undefined ? null : found(SAMPLES.find(x => x.id === body.sample));
+    const name = text(body.title ?? "", 200).trim() || sample?.title || shortTitle(idea, 6) || "Untitled story";
     const view = oneOf(body.view ?? "map", ["map", "refs", "workshop", "read"]);
     transaction(() => {
       run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId,view) VALUES(?,?,?,?,?,?)", id, name, now(), now(), defaultPartner(), view);
       run("UPDATE projects SET chapterId=? WHERE id=?", addChapter(id, "Chapter 1"), id);
+      // An example opens as a board that is already laid out, ready to change.
+      if (sample) {
+        const made = new Map(sample.cards.map(c => [c.key, addCard(id, { kind: c.kind, title: c.title, body: c.body, x: c.x, y: c.y, color: c.color ?? "", status: c.canon ? "canon" : "idea" }).id]));
+        for (const [from, to, label] of sample.links) run("INSERT INTO links VALUES(?,?,?,?,?)", randomUUID(), id, made.get(from)!, made.get(to)!, label);
+        for (const z of sample.zones) run("INSERT INTO board_items(id,projectId,kind,assetId,label,x,y,w,h,createdAt) VALUES(?,?,'zone',NULL,?,?,?,?,?,?)", randomUUID(), id, z.label, z.x, z.y, z.w, z.h, now());
+      }
     });
     // A real model can take a minute. Open the project at once and let the reply arrive there.
 if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline") await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); }
