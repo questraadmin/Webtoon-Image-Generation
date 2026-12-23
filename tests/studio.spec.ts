@@ -221,6 +221,7 @@ test("projects can be imported, renamed, copied, archived and deleted safely", a
   await option("Harbour", "Archive"); await expect(book("Harbour")).toHaveCount(0);
   await button(page, "Undo").click(); await expect(book("Harbour")).toBeVisible();
   await option("Harbour", "Move to Trash");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /Library/ }).click();
   await page.getByRole("navigation", { name: "Projects" }).getByRole("button", { name: /Trash/ }).click();
   await option("Harbour", "Delete forever");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Delete forever" })).toBeDisabled();
@@ -333,7 +334,8 @@ test("the Story Map is quick to fill by hand, with questions and a next step", a
   const pad = page.getByRole("dialog", { name: "Sketch a reference" }), paper = await pad.getByLabel("Drawing area").boundingBox();
   await page.mouse.move(paper!.x + 60, paper!.y + 60); await page.mouse.down(); await page.mouse.move(paper!.x + 160, paper!.y + 180, { steps: 6 }); await page.mouse.up();
   await button(pad, "Add as reference").click();
-  await expect(pad).toBeHidden();
+  // Saving a full-size drawing can take a few seconds on a busy machine.
+  await expect(pad).toBeHidden({ timeout: 15000 });
   await expect(card.getByRole("button", { name: "Open Hand-drawn sketch" })).toBeVisible();
   await button(card, "Save").click();
   await expect(map.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();

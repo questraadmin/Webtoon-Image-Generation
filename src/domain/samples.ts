@@ -15,7 +15,7 @@ export type Sample = {
 };
 
 export const SAMPLES: Sample[] = [
-  { id: "night-post", title: "The Night Post", genre: "Mystery", line: "A courier delivers letters that were written tomorrow.", art: ["#ff3d8b", "#5b2bd6"],
+  { id: "night-post", title: "The Night Post", genre: "Mystery", line: "A courier delivers letters that were written tomorrow.", art: ["#ff7a2f", "#7a2bd6"],
     cards: [
       { key: "premise", kind: "premise", title: "Premise", body: "In a harbour town where the fog never lifts, a night courier finds her bag filling with letters dated one day ahead.", x: -160, y: -330, canon: true },
       { key: "rin", kind: "character", title: "Rin", body: "Night courier, seventeen. Knows every stair in town and nobody on them. Reads other people’s mail only when it rains.", x: -520, y: -120, color: "rose", canon: true },
@@ -30,7 +30,7 @@ export const SAMPLES: Sample[] = [
     ],
     links: [["rin", "gate", "is stopped here"], ["oda", "ledger", "keeps it"], ["rin", "oda", "do not trust each other yet"], ["harbour", "gate", "the old gatehouse"], ["rule", "gate", "first warm letter"]],
     zones: [{ label: "Chapter 1", x: -200, y: -120, w: 350, h: 500 }] },
-  { id: "second-bell", title: "Second Bell", genre: "School romance", line: "Two rivals share one desk, twelve hours apart.", art: ["#ff7a59", "#ff3d8b"],
+  { id: "second-bell", title: "Second Bell", genre: "School romance", line: "Two rivals share one desk, twelve hours apart.", art: ["#ffb03f", "#ef4a72"],
     cards: [
       { key: "premise", kind: "premise", title: "Premise", body: "A day student and a night student share the same desk and have never met. They start leaving notes in it.", x: -160, y: -320, canon: true },
       { key: "mio", kind: "character", title: "Mio", body: "Day class. Top of every list and tired of it. Draws in the margins and hides the pages.", x: -520, y: -110, color: "rose", canon: true },
@@ -43,7 +43,7 @@ export const SAMPLES: Sample[] = [
     ],
     links: [["mio", "desk", "by day"], ["kai", "desk", "by night"], ["desk", "first", "where it starts"], ["first", "bell", "leads to"]],
     zones: [] },
-  { id: "salt-crown", title: "Salt Crown", genre: "Fantasy adventure", line: "The heir to a drowned kingdom works as a tide-reader on a merchant ship.", art: ["#2bb8d6", "#5b2bd6"],
+  { id: "salt-crown", title: "Salt Crown", genre: "Fantasy adventure", line: "The heir to a drowned kingdom works as a tide-reader on a merchant ship.", art: ["#2bb8d6", "#3a4bd6"],
     cards: [
       { key: "premise", kind: "premise", title: "Premise", body: "A kingdom sank in one night. Its last heir reads tides for a merchant captain who is hunting the crown that drowned it.", x: -160, y: -320, canon: true },
       { key: "ves", kind: "character", title: "Ves", body: "Tide-reader. Can tell the hour by tasting the water. Has not said her real name in nine years.", x: -520, y: -110, color: "sky", canon: true },

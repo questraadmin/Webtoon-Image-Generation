@@ -18,6 +18,8 @@ export function Home() {
   const [busy, setBusy] = useState(false), [shelf, setShelf] = useState<ProjectStatus>("active"), [find, setFind] = useState("");
   // Three ideas to click, changed by "Surprise me". Fixed text, no model involved.
   const [turn, setTurn] = useState(0), ideas = [0, 1, 2].map(i => IDEAS[(turn * 3 + i) % IDEAS.length]);
+  const [page, setPage] = useState<"home" | "library" | "explore">("home");
+  const open = (to: typeof page) => { setPage(to); setFind(""); if (to !== "library") setShelf("active"); };
   const [deleting, setDeleting] = useState<Entry | null>(null), [typed, setTyped] = useState(""), [renaming, setRenaming] = useState("");
   const load = useCallback(() => api<{ projects: Entry[]; provider: ProviderInfo }>("GET", "/home").then(d => { setData(d); setError(""); }, e => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
@@ -59,7 +61,7 @@ export function Home() {
   const latest = projects.find(p => p.status === "active");
   const can = idea.trim() || files.length;
   // Your own stories come first. Examples lead only while the shelf is empty.
-  const examples = shelf === "active" && !find && <section className="shelf examples" aria-labelledby="examples-title"><div><h2 id="examples-title" className="t16 w6">Start from an example</h2>
+  const examples = page !== "library" && <section className="shelf examples" aria-labelledby="examples-title"><div><h2 id="examples-title" className="t16 w6">Start from an example</h2>
         <p className="c2">Open one, move things around, change anything. It becomes your own copy.</p></div>
         <ul className="samples">{SAMPLES.map(x => <li key={x.id}><button className="sample" disabled={busy} style={{ "--a": x.art[0], "--b": x.art[1] } as React.CSSProperties}
           onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { sample: x.id })).id)}>
@@ -69,15 +71,23 @@ export function Home() {
   return <div className="room home">
     <aside className="gp side">
       <div className="brand"><span className="mark" aria-hidden="true" />Manga Studio</div>
-      <input className="inp" type="search" aria-label="Search projects" placeholder="Search projects" value={find} onChange={e => setFind(e.target.value)} />
-      <nav aria-label="Projects">{([["active", "home", "Projects"], ["archived", "archive", "Archived"], ["trashed", "trash", "Trash"]] as const).map(([key, icon, name]) =>
-        <button key={key} className="row" aria-current={shelf === key ? "page" : undefined} onClick={() => setShelf(key)}><Icon name={icon} />{name}<span className="count">{count(key) || ""}</span></button>)}</nav>
+      <nav aria-label="Main">
+        <button className="row" aria-current={page === "home" ? "page" : undefined} onClick={() => open("home")}><Icon name="home" />Home</button>
+        <button className="row" onClick={() => { open("home"); setTimeout(() => box.current?.focus()); }}><Icon name="sparkles" />Create</button>
+        <button className="row" aria-current={page === "library" ? "page" : undefined} onClick={() => open("library")}><Icon name="books" />Library<span className="count">{count("active") || ""}</span></button>
+        <button className="row" aria-current={page === "explore" ? "page" : undefined} onClick={() => open("explore")}><Icon name="compass" />Explore</button></nav>
+      {projects.some(x => x.status === "active") && <div className="recent"><h2 className="c3 t12">Recent</h2>{projects.filter(x => x.status === "active").slice(0, 5).map(x =>
+        <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} />{x.title}</Link>)}</div>}
       <Link className="row foot" href="/usage"><Icon name="chart-bar" />Usage and diagnostics</Link>
     </aside>
-    <main className="gp stage thin">
-      {shelf === "active" && <section className={"hero" + (projects.length ? "" : " first")}>
+    <main className={"gp stage thin page-" + page}>
+      {page === "library" && <div className="library-bar"><h1 className="t28 w6">Library</h1>
+        <nav aria-label="Projects" className="seg">{([["active", "Projects"], ["archived", "Archived"], ["trashed", "Trash"]] as const).map(([key, name]) =>
+          <button key={key} aria-pressed={shelf === key} onClick={() => setShelf(key)}>{name}{count(key) ? ` ${count(key)}` : ""}</button>)}</nav>
+        <input className="inp" type="search" aria-label="Search projects" placeholder="Search your stories" value={find} onChange={e => setFind(e.target.value)} /></div>}
+      {page === "home" && <section className={"hero" + (projects.length ? "" : " first")}>
         <div className="hero-copy">
-        <h1>What story are<br className="hero-break" /> we making?</h1>
+        <h1>Make any story<br className="hero-break" /> you can imagine</h1>
         <p className="c2">Start with a sentence, a scene or a picture.</p>
         <form className="g3 prompt" onSubmit={e => { e.preventDefault(); if (can) void start(); }}>
           <textarea ref={box} aria-label="Your story idea" rows={3} maxLength={20000} value={idea} placeholder="Describe your idea" onChange={e => setIdea(e.target.value)}
@@ -92,19 +102,14 @@ export function Home() {
         <div className="bar wrap hero-actions"><button className="btn blank-start" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { view: "workshop" })).id)}><Icon name="plus" />Blank project</button>
           <button className="btn q" disabled={busy} onClick={importStrip}><Icon name="upload" />Import artwork</button></div>
         </div>
-        <div className="hero-visual" aria-hidden="true">
-          <div className="hero-sheet sheet-shadow" />
-          {latest?.cover.panels.some(panel => panel.assetId) ? <div className="hero-sheet hero-real"><StripCover cover={latest.cover} /></div>
-            : <div className="hero-sheet sample-strip"><span /><span /><span /></div>}
-        </div>
       </section>}
-      {!projects.length && examples}
+      {page === "explore" && examples}
       {error && <div className="notice" role="alert">{error}<button className="btn sm" onClick={load}>Try again</button></div>}
       {!data && !error && <p className="c2 pad" role="status">Opening your projects…</p>}
-      {data && (projects.length > 0 || shelf !== "active") && <section className="shelf"><h2 className={shelf === "active" ? "sr" : "t16 w6"}>{{ active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
+      {data && page !== "explore" && (projects.length > 0 || page === "library") && <section className="shelf mine"><h2 className={page === "home" ? "t16 w6" : "sr"}>{page === "home" ? "Your stories" : { active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
         {!shown.length && <p className="c2">{find ? "No project has that title." : { active: "No projects here.", archived: "Archived projects appear here. They keep everything.", trashed: "Trash is empty." }[shelf]}</p>}
         <ul className="books">{shown.map(p => { const lead = shelf === "active" && p === latest && !find; return <li key={p.id} className={"book" + (lead ? " lead" : "")}>
-          <Link href={`/p/${p.id}`} tabIndex={-1} aria-hidden="true" className="cover"><StripCover cover={p.cover} /></Link>
+          <Link href={`/p/${p.id}`} tabIndex={-1} aria-hidden="true" className="cover" style={tint(p.id)}><StripCover cover={p.cover} /></Link>
           <div className="book-text">{lead && <span className="c2">Pick up where you left off</span>}{renaming === p.id ? <Commit label="Project title" value={p.title} maxLength={200} onSave={t => { setRenaming(""); void change(p, { title: t }, "Renamed."); }} /> : <Link href={`/p/${p.id}`} className="book-title">{p.title}</Link>}
             {lead && p.cover.line && <p className="c2 clamp">{p.cover.line}</p>}<span className="c2 t12">Edited {ago(p.updatedAt)}</span>
             {lead && <Link href={`/p/${p.id}`} className="btn p">Continue in {WHERE[latest.view]}</Link>}</div>
@@ -115,7 +120,7 @@ export function Home() {
             shelf === "trashed" ? { label: "Delete forever", icon: "trash", danger: true, run: () => { setTyped(""); setDeleting(p); } }
               : { label: "Move to Trash", icon: "trash", danger: true, run: () => change(p, { status: "trashed" }, "Moved to Trash.", { status: p.status }) }]} />
         </li>; })}</ul></section>}
-      {projects.length > 0 && examples}
+      {page === "home" && examples}
     </main>
     {deleting && <Modal title="Delete this project forever?" onClose={() => setDeleting(null)}>
       <p>This removes <strong>{deleting.title}</strong>, including its story, pictures and every saved version. It can’t be undone.</p>
@@ -126,6 +131,11 @@ export function Home() {
   </div>;
 }
 /** A project's cover is the top of its own chapter, drawn from the real layout. */
+/** A steady warm colour for each story, so one without pictures still has a cover of its own. */
+function tint(id: string) {
+  let n = 0; for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) % 997;
+  return { "--h": String([18, 32, 348, 8, 44, 328, 268][n % 7]), "--h2": String([340, 12, 24, 44, 8, 20, 330][n % 7]) } as React.CSSProperties;
+}
 function StripCover({ cover: { line, bands, panels } }: { cover: Cover }) {
   if (!panels.length) return <span className="cover-line">{line || "Nothing written yet"}</span>;
   const x = (n: number) => `${n / STRIP_WIDTH * 100}%`, y = (n: number) => `${n / 1300 * 100}%`;
