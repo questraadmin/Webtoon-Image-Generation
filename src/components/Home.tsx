@@ -19,6 +19,10 @@ export function Home() {
   // The dice puts a ready idea in the box, a different one each roll. Fixed text, no model involved.
   const [turn, setTurn] = useState(0);
   const [page, setPage] = useState<"home" | "library" | "explore">("home");
+  // The left menu folds to icons to give the page more room. The choice is remembered on this computer.
+  const [slim, setSlim] = useState(false);
+  useEffect(() => { queueMicrotask(() => setSlim(localStorage.getItem("ms-menu") === "slim")); }, []);
+  const fold = () => { const next = !slim; setSlim(next); localStorage.setItem("ms-menu", next ? "slim" : "wide"); };
   const open = (to: typeof page) => { setPage(to); setFind(""); if (to !== "library") setShelf("active"); };
   const [deleting, setDeleting] = useState<Entry | null>(null), [typed, setTyped] = useState(""), [renaming, setRenaming] = useState("");
   const load = useCallback(() => api<{ projects: Entry[]; provider: ProviderInfo }>("GET", "/home").then(d => { setData(d); setError(""); }, e => setError(e.message)), []);
@@ -68,19 +72,20 @@ export function Home() {
           <span className="sample-art" aria-hidden="true"><i /><i /><i /><b>{x.title}</b></span>
           <span className="sample-text"><span className="tag">{x.genre}</span><strong>{x.title}</strong><span className="c2">{x.line}</span>
             <span className="c3 t12">{x.cards.length} cards on the board</span></span></button></li>)}</ul></section>;
-  return <div className="room home">
+  return <div className={"room home" + (slim ? " slim" : "")}>
     <aside className="gp side">
-      <div className="brand"><span className="mark" aria-hidden="true" />Manga Studio</div>
+      <div className="brand"><span className="mark" aria-hidden="true" /><span className="brand-name">Manga Studio</span>
+        <button className="btn q ic sm fold" aria-label={slim ? "Open the menu" : "Collapse the menu"} title={slim ? "Open the menu" : "Collapse the menu"} aria-expanded={!slim} onClick={fold}><Icon name={slim ? "layout-sidebar-left-expand" : "layout-sidebar-left-collapse"} /></button></div>
       <nav aria-label="Main">
-        <button className="row" aria-current={page === "home" ? "page" : undefined} onClick={() => open("home")}><Icon name="home" />Home</button>
-        <button className="row" onClick={() => { open("home"); setTimeout(() => box.current?.focus()); }}><Icon name="sparkles" />Create</button>
-        <button className="row" aria-current={page === "library" ? "page" : undefined} onClick={() => open("library")}><Icon name="books" />Library<span className="count">{count("active") || ""}</span></button>
-        <button className="row" aria-current={page === "explore" ? "page" : undefined} onClick={() => open("explore")}><Icon name="compass" />Explore</button></nav>
+        <button className="row" title="Home" aria-current={page === "home" ? "page" : undefined} onClick={() => open("home")}><Icon name="home" /><span className="row-text">Home</span></button>
+        <button className="row" title="Create" onClick={() => { open("home"); setTimeout(() => box.current?.focus()); }}><Icon name="sparkles" /><span className="row-text">Create</span></button>
+        <button className="row" title="Library" aria-current={page === "library" ? "page" : undefined} onClick={() => open("library")}><Icon name="books" /><span className="row-text">Library</span><span className="count">{count("active") || ""}</span></button>
+        <button className="row" title="Explore" aria-current={page === "explore" ? "page" : undefined} onClick={() => open("explore")}><Icon name="compass" /><span className="row-text">Explore</span></button></nav>
       {projects.some(x => x.status === "active") && <div className="recent"><h2 className="c3 t12">Recent</h2>{projects.filter(x => x.status === "active").slice(0, 5).map(x => x === latest
         ? <Link key={x.id} className="row latest" href={`/p/${x.id}`} aria-label={`Continue in ${WHERE[x.view]}: ${x.title}`}><i className="swatch" style={tint(x.id)} />
           <span className="latest-text"><span className="c3 t12">Pick up where you left off</span><strong>{x.title}</strong></span><Icon name="arrow-right" size={16} /></Link>
-        : <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} />{x.title}</Link>)}</div>}
-      <Link className="row foot" href="/usage"><Icon name="chart-bar" />Usage and diagnostics</Link>
+        : <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} /><span className="row-text">{x.title}</span></Link>)}</div>}
+      <Link className="row foot" href="/usage"><Icon name="chart-bar" /><span className="row-text">Usage and diagnostics</span></Link>
     </aside>
     <main className={"gp stage thin page-" + page}>
       {page === "library" && <div className="library-bar"><h1 className="t28 w6">Library</h1>

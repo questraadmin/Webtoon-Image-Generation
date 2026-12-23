@@ -426,3 +426,12 @@ body{background:radial-gradient(900px 520px at 8% -12%,rgba(255,122,47,.22),tran
 .seg button.word{height:26px;width:30px;display:inline-flex;align-items:center}
 .board-ui.float .btn.word{width:34px;height:30px}
 @media(pointer:coarse){.btn.word,.board-ui.float .btn.word{width:44px;height:44px}}
+/* The left menu folds to a strip of icons. */
+.home{transition:grid-template-columns .2s}.brand{display:flex;align-items:center;gap:10px}.brand .fold{margin-left:auto;color:var(--ink-3)}.brand .fold:hover{color:var(--ink)}
+.row-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home.slim{grid-template-columns:64px minmax(0,1fr)}
+.home.slim .side{padding-inline:8px;align-items:stretch}.home.slim .brand{flex-direction:column;gap:10px;padding-inline:0}.home.slim .brand .fold{margin:0}
+.home.slim .brand-name,.home.slim .row-text,.home.slim .count,.home.slim .recent h2,.home.slim .latest-text,.home.slim .row.latest>.ti{display:none}
+.home.slim .side .row{justify-content:center;padding:0;gap:0}.home.slim .recent .row.latest{padding:6px;min-height:0;justify-content:center}.home.slim .recent .row.latest .swatch{width:28px;height:28px}
+.home.slim .recent{align-items:stretch;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+@media(max-width:820px){.brand .fold{display:none}}
