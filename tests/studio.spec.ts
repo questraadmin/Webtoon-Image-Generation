@@ -215,6 +215,7 @@ test("projects can be imported, renamed, copied, archived and deleted safely", a
   await page.getByLabel("Project title").fill("Harbour"); await page.getByLabel("Project title").press("Enter");
   await expect(page.getByLabel("Project title")).toHaveValue("Harbour");
   await page.getByRole("link", { name: "Home" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Library" }).click();
   const book = (name: string) => page.locator(".book").filter({ has: page.getByRole("link", { name, exact: true }) });
   const option = async (name: string, action: string) => { await book(name).getByRole("button", { name: `Options for ${name}` }).click(); await page.getByRole("menuitem", { name: action }).click(); };
   await option("Harbour", "Duplicate"); await expect(book("Harbour (copy)")).toBeVisible();
@@ -566,7 +567,7 @@ test("home rolls an idea into the prompt and Explore has example stories that op
   await page.keyboard.press("Escape");
   await expect(board.getByRole("article", { name: "Character: Mio Tan" })).toBeVisible();
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Second Bell", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Continue in Story Map: Second Bell/ })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Explore" }).click();
   await expect(page.getByRole("region", { name: "Start from an example" }).getByRole("button", { name: /Second Bell/ })).toBeVisible();
 });

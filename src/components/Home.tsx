@@ -76,8 +76,10 @@ export function Home() {
         <button className="row" onClick={() => { open("home"); setTimeout(() => box.current?.focus()); }}><Icon name="sparkles" />Create</button>
         <button className="row" aria-current={page === "library" ? "page" : undefined} onClick={() => open("library")}><Icon name="books" />Library<span className="count">{count("active") || ""}</span></button>
         <button className="row" aria-current={page === "explore" ? "page" : undefined} onClick={() => open("explore")}><Icon name="compass" />Explore</button></nav>
-      {projects.some(x => x.status === "active") && <div className="recent"><h2 className="c3 t12">Recent</h2>{projects.filter(x => x.status === "active").slice(0, 5).map(x =>
-        <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} />{x.title}</Link>)}</div>}
+      {projects.some(x => x.status === "active") && <div className="recent"><h2 className="c3 t12">Recent</h2>{projects.filter(x => x.status === "active").slice(0, 5).map(x => x === latest
+        ? <Link key={x.id} className="row latest" href={`/p/${x.id}`} aria-label={`Continue in ${WHERE[x.view]}: ${x.title}`}><i className="swatch" style={tint(x.id)} />
+          <span className="latest-text"><span className="c3 t12">Pick up where you left off</span><strong>{x.title}</strong></span><Icon name="arrow-right" size={16} /></Link>
+        : <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} />{x.title}</Link>)}</div>}
       <Link className="row foot" href="/usage"><Icon name="chart-bar" />Usage and diagnostics</Link>
     </aside>
     <main className={"gp stage thin page-" + page}>
@@ -105,7 +107,7 @@ export function Home() {
       {page === "explore" && examples}
       {error && <div className="notice" role="alert">{error}<button className="btn sm" onClick={load}>Try again</button></div>}
       {!data && !error && <p className="c2 pad" role="status">Opening your projects…</p>}
-      {data && page !== "explore" && (projects.length > 0 || page === "library") && <section className="shelf mine"><h2 className={page === "home" ? "t16 w6" : "sr"}>{page === "home" ? "Your stories" : { active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
+      {data && page === "library" && <section className="shelf mine"><h2 className="sr">{{ active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
         {!shown.length && <p className="c2">{find ? "No project has that title." : { active: "No projects here.", archived: "Archived projects appear here. They keep everything.", trashed: "Trash is empty." }[shelf]}</p>}
         <ul className="books">{shown.map(p => { const lead = shelf === "active" && p === latest && !find; return <li key={p.id} className={"book" + (lead ? " lead" : "")}>
           <Link href={`/p/${p.id}`} tabIndex={-1} aria-hidden="true" className="cover" style={tint(p.id)}><StripCover cover={p.cover} /></Link>
