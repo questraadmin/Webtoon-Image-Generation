@@ -4,6 +4,8 @@ import { picture } from "./fixture.ts";
 
 const problems: string[] = [];
 test.beforeEach(async ({ page, baseURL }) => {
+  // These journeys were written against the tidy list. The board has its own test below.
+  await page.addInitScript(() => localStorage.setItem("ms-map", "list"));
   problems.length = 0;
   page.on("pageerror", e => problems.push(e.message));
   page.on("console", m => { if (m.type() === "error" && !/40[0-9]/.test(m.text())) problems.push(m.text()); });
@@ -345,6 +347,87 @@ test("the Story Map is quick to fill by hand, with questions and a next step", a
 
   await page.reload();
   await expect(button(map, "Open Rin")).toBeVisible();
+  expect(generation).toEqual([]);
+});
+
+test("the Story Map board is a free canvas to think on, typed straight onto the cards", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ms-map", "board"));
+  const generation: string[] = [];
+  page.on("request", request => { if (/\/(messages|jobs)$/.test(new URL(request.url()).pathname)) generation.push(request.url()); });
+  await page.goto("/");
+  await button(page, "Blank project").click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Story Map" }).click();
+  const board = page.getByRole("main", { name: "Story Map" });
+
+  // An empty board offers places to start. Typing there makes the card; nothing opens.
+  await board.getByRole("button", { name: /Who is it about/ }).click();
+  await page.keyboard.type("Rin: a night courier");
+  await page.keyboard.press("Enter");
+  const rin = board.getByRole("article", { name: "Character: Rin" });
+  await expect(rin).toContainText("a night courier");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Double-click anywhere for a sticky note.
+  await board.dblclick({ position: { x: 760, y: 200 } });
+  await page.keyboard.type("fog every night, nobody asks why");
+  await board.click({ position: { x: 760, y: 620 } });
+  const note = board.getByRole("article", { name: /^Note: fog every night/ });
+  await expect(note).toBeVisible();
+
+  // Click the words to change them where they sit.
+  await rin.getByText("a night courier").click();
+  await rin.getByLabel("Text").pressSequentially(" who hates mornings");
+  await rin.getByLabel("Title").fill("Rin Okabe");
+  await board.click({ position: { x: 760, y: 620 } });
+  const okabe = board.getByRole("article", { name: "Character: Rin Okabe" });
+  await expect(okabe).toContainText("a night courier who hates mornings");
+
+  // A question is one click away, written into the card to answer.
+  await okabe.getByRole("heading").click();
+  await page.getByRole("button", { name: "Ask me a question" }).click();
+  await expect(okabe.getByLabel("Text")).toHaveValue(/a night courier who hates mornings\n\n.+\?\n$/);
+  await okabe.getByLabel("Text").pressSequentially("Being first.");
+  await board.click({ position: { x: 760, y: 620 } });
+  await expect(okabe).toContainText("Being first.");
+
+  // Colour it, turn the note into a place, and connect the two with a label.
+  await okabe.getByRole("heading").click();
+  await page.getByRole("button", { name: "Colour: Rose" }).click();
+  await expect(okabe).toHaveClass(/tint-rose/);
+  await note.click();
+  await board.click({ position: { x: 760, y: 620 } });
+  await note.click();
+  await page.getByRole("button", { name: "Note", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Turn into world" }).click();
+  const fog = board.getByRole("article", { name: /^World: fog every night/ });
+  await expect(fog).toBeVisible();
+  await okabe.getByRole("heading").click();
+  await board.click({ position: { x: 760, y: 620 } });
+  await okabe.getByRole("heading").click();
+  await page.getByRole("button", { name: "Connect to another card" }).click();
+  await fog.click();
+  await page.getByLabel("What connects them").fill("works in");
+  await page.keyboard.press("Enter");
+  await expect(board.getByRole("button", { name: "Connection: works in" })).toBeVisible();
+
+  // Drag a card. It stays where it was put, even after the page is opened again.
+  const before = (await okabe.boundingBox())!;
+  await page.mouse.move(before.x + 30, before.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 150, before.y + 132, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.round((await okabe.boundingBox())!.x - before.x)).toBe(120);
+  await board.getByRole("button", { name: "Group" }).click();
+  await expect(board.getByRole("region", { name: "Group: New group" })).toBeVisible();
+  await page.reload();
+  await expect(okabe).toBeVisible();
+  expect(Math.round((await okabe.boundingBox())!.x - before.x)).toBe(120);
+  await expect(board.getByRole("button", { name: "Connection: works in" })).toBeVisible();
+
+  // The list is the same story in tidy sections.
+  await page.getByRole("group", { name: "Story Map view" }).getByRole("radio", { name: "List" }).click().catch(() => button(page, "List").click());
+  await expect(page.getByRole("region", { name: "Characters" }).getByRole("button", { name: "Open Rin Okabe" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "World and lore" })).toContainText("fog every night");
   expect(generation).toEqual([]);
 });
 

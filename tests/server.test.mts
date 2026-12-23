@@ -346,3 +346,43 @@ test("reopening an existing database keeps its data", () => {
   assert.ok((db.prepare("SELECT COUNT(*) n FROM projects").get() as { n: number }).n > 0);
   db.close();
 });
+
+test("the board remembers where things sit without touching what cards say", async () => {
+  const { p } = await setup();
+  const note = (await api("POST", `${p}/cards`, { kind: "note", title: "Fog", body: "Fog every night", x: 120.4, y: -80, w: 260, color: "sky" })).data;
+  assert.deepEqual([note.x, note.y, note.w, note.color, note.rev], [120, -80, 260, "sky", 1]);
+  const plain = (await api("POST", `${p}/cards`, { kind: "character", title: "Rin" })).data;
+  assert.deepEqual([plain.x, plain.y, plain.w, plain.color], [null, null, null, ""]);
+  // Moving and recolouring is not a new version of the writing.
+  const moved = (await api("PATCH", `${p}/cards/${note.id}`, { x: 400, y: 10, color: "rose" })).data;
+  assert.deepEqual([moved.x, moved.y, moved.color, moved.rev, moved.body], [400, 10, "rose", 1, "Fog every night"]);
+  assert.equal((await api("PATCH", `${p}/cards/${note.id}`, { color: "neon" })).status, 400);
+  assert.equal((await api("PATCH", `${p}/cards/${note.id}`, { x: 1e9 })).status, 400);
+
+  const asset = (await api("POST", `${p}/assets`, png())).data;
+  const picture = (await api("POST", `${p}/board/items`, { kind: "picture", assetId: asset.id, x: 0, y: 0, w: 240, h: 240 })).data;
+  const zone = (await api("POST", `${p}/board/items`, { kind: "zone", label: " Villains ", x: -40, y: -40, w: 600, h: 400 })).data;
+  assert.deepEqual([picture.assetId, zone.label, zone.assetId], [asset.id, "Villains", null]);
+  assert.equal((await api("POST", `${p}/board/items`, { kind: "picture", assetId: "nope", x: 0, y: 0, w: 240, h: 240 })).status, 404);
+  assert.equal((await api("POST", `${p}/board/move`, { cards: [{ id: note.id, x: 5, y: 6 }, { id: plain.id, x: 7, y: 8 }], items: [{ id: zone.id, x: 1, y: 2 }] })).status, 200);
+  assert.equal((await api("PATCH", `${p}/board/items/${zone.id}`, { label: "Rivals", w: 700 })).data.label, "Rivals");
+  const snap = (await api("GET", p)).data, at = (id: string) => { const c = snap.cards.find((x: { id: string }) => x.id === id); return [c.x, c.y]; };
+  assert.deepEqual([at(note.id), at(plain.id)], [[5, 6], [7, 8]]);
+  assert.deepEqual(snap.board.map((b: { kind: string; x: number; w: number }) => [b.kind, b.x, b.w]), [["picture", 0, 240], ["zone", 1, 700]]);
+
+  // Another project cannot move or read these.
+  const other = await setup();
+  await api("POST", `${other.p}/board/move`, { cards: [{ id: note.id, x: 999, y: 999 }], items: [{ id: zone.id, x: 999, y: 999 }] });
+  assert.equal((await api("PATCH", `${other.p}/board/items/${zone.id}`, { label: "x" })).status, 404);
+  assert.deepEqual(at(note.id), [5, 6]);
+  assert.equal((await api("GET", p)).data.board[1].x, 1);
+
+  // A copy keeps the layout and points at its own pictures.
+  const copy = (await api("GET", `/projects/${(await api("POST", `${p}/duplicate`)).data.id}`)).data;
+  assert.deepEqual(copy.cards.map((c: { x: number }) => c.x).sort(), [5, 7]);
+  assert.equal(copy.board.length, 2);
+  assert.notEqual(copy.board[0].assetId, asset.id);
+  assert.ok(copy.assets.some((a: { id: string }) => a.id === copy.board[0].assetId));
+  await api("DELETE", `${p}/board/items/${picture.id}`);
+  assert.equal((await api("GET", p)).data.board.length, 1);
+});

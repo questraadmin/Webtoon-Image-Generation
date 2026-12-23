@@ -5,7 +5,7 @@ import type { SQLInputValue } from "node:sqlite";
 import { shortTitle } from "../domain/plan.ts";
 import { emptyStrip, layoutStrip, Invalid, parseStrip, stripAssetIds, type Strip } from "../domain/strip.ts";
 import { CARD_KINDS, REF_ROLES, type Card, type Chapter, type Cover, type ContextItem, type DrawRequest, type Link, type Message, type MessageMeta, type Project,
-  type Proposal, type Reference, type Snapshot, type Take } from "../domain/types.ts";
+  type Proposal, type Reference, type Snapshot, type Take, BOARD_COLORS, type BoardItem } from "../domain/types.ts";
 import { deleteFiles, listAssets, readAsset, saveAsset } from "./assets.ts";
 import { all, one, run, runtime, transaction } from "./db.ts";
 import { MAX_BYTES } from "./images.ts";
@@ -58,8 +58,17 @@ const touch = (p: string) => run("UPDATE projects SET updatedAt=? WHERE id=?", n
 const nextSort = (table: "cards" | "chapters", p: string) =>
   one<{ n: number }>(`SELECT COALESCE(MAX(sort),0)+1 n FROM ${table} WHERE projectId=?`, p)!.n;
 
+/** A position or size on the board. The board is large but not endless. */
+const place = (v: unknown, low = -100000, high = 100000) => {
+  if (typeof v !== "number" || !(v >= low && v <= high)) throw new Invalid("That place is off the board.");
+  return Math.round(v);
+};
+const BOARD = "id,kind,assetId,label,x,y,w,h";
+const board = (p: string) => all<BoardItem>(`SELECT ${BOARD} FROM board_items WHERE projectId=? ORDER BY createdAt`, p);
+const boardItem = (p: string, id: string) => found(one<BoardItem>(`SELECT ${BOARD} FROM board_items WHERE id=? AND projectId=?`, id, p));
+
 type CardRow = Omit<Card, "needsReview" | "secret"> & { needsReview: number; secret: number };
-const CARD = "id,projectId,kind,title,body,status,sort,rev,needsReview,source,updatedAt,secret";
+const CARD = "id,projectId,kind,title,body,status,sort,rev,needsReview,source,updatedAt,secret,x,y,w,color";
 const toCard = (r: CardRow): Card => ({ ...r, needsReview: !!r.needsReview, secret: !!r.secret });
 const cards = (p: string) => all<CardRow>(`SELECT ${CARD} FROM cards WHERE projectId=? AND deletedAt IS NULL ORDER BY sort`, p).map(toCard);
 const card = (p: string, id: string) => toCard(found(one<CardRow>(`SELECT ${CARD} FROM cards WHERE id=? AND projectId=?`, id, p)));
@@ -69,10 +78,11 @@ const saveCardVersion = (c: Card) =>
 function addCard(p: string, body: Body) {
   const c: Card = { id: randomUUID(), projectId: p, kind: oneOf(body.kind, CARD_KINDS), title: text(body.title ?? "", 200, "The title").trim(),
     body: text(body.body ?? "", 40000), status: oneOf(body.status ?? "idea", ["idea", "canon"]), sort: nextSort("cards", p), rev: 1,
-    needsReview: false, source: oneOf(body.source ?? "you", ["you", "partner"]), updatedAt: now(), secret: body.secret === true };
+    needsReview: false, source: oneOf(body.source ?? "you", ["you", "partner"]), updatedAt: now(), secret: body.secret === true,
+    x: body.x === undefined ? null : place(body.x), y: body.y === undefined ? null : place(body.y), w: body.w === undefined ? null : place(body.w, 140, 900), color: oneOf(body.color ?? "", BOARD_COLORS) };
   if (!c.title && !c.body) throw new Invalid("Write something first.");
   transaction(() => {
-    run(`INSERT INTO cards(${CARD}) VALUES(?,?,?,?,?,?,?,?,0,?,?,?)`, c.id, p, c.kind, c.title || "Untitled", c.body, c.status, c.sort, 1, c.source, c.updatedAt, c.secret ? 1 : 0);
+    run(`INSERT INTO cards(${CARD}) VALUES(?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?)`, c.id, p, c.kind, c.title || "Untitled", c.body, c.status, c.sort, 1, c.source, c.updatedAt, c.secret ? 1 : 0, c.x!, c.y!, c.w!, c.color!);
     saveCardVersion({ ...c, title: c.title || "Untitled" }); touch(p);
   });
   return card(p, c.id);
@@ -90,12 +100,15 @@ function editCard({ p, id, body }: Call) {
     const next = { ...old, title: body.title === undefined ? old.title : title(body.title), body: body.body === undefined ? old.body : text(body.body, 40000),
       kind: body.kind === undefined ? old.kind : oneOf(body.kind, CARD_KINDS), status: body.status === undefined ? old.status : oneOf(body.status, ["idea", "canon"]),
       sort: typeof body.sort === "number" && Number.isFinite(body.sort) ? body.sort : old.sort,
-      needsReview: body.needsReview === false ? false : old.needsReview, secret: typeof body.secret === "boolean" ? body.secret : old.secret };
+      needsReview: body.needsReview === false ? false : old.needsReview, secret: typeof body.secret === "boolean" ? body.secret : old.secret,
+      // Where and how a card looks on the board is not part of its history.
+      x: body.x === undefined ? old.x ?? null : place(body.x), y: body.y === undefined ? old.y ?? null : place(body.y), w: body.w === undefined ? old.w ?? null : place(body.w, 140, 900),
+      color: body.color === undefined ? old.color ?? "" : oneOf(body.color, BOARD_COLORS) };
     const content = next.title !== old.title || next.body !== old.body || next.status !== old.status || next.kind !== old.kind;
     if (content) flagDependents(p, old, next);
     const rev = content ? old.rev + 1 : old.rev, at = content ? now() : old.updatedAt;
-    run("UPDATE cards SET kind=?,title=?,body=?,status=?,sort=?,needsReview=?,secret=?,rev=?,updatedAt=? WHERE id=?", next.kind, next.title, next.body, next.status,
-      next.sort, next.needsReview ? 1 : 0, next.secret ? 1 : 0, rev, at, id);
+    run("UPDATE cards SET kind=?,title=?,body=?,status=?,sort=?,needsReview=?,secret=?,rev=?,updatedAt=?,x=?,y=?,w=?,color=? WHERE id=?", next.kind, next.title, next.body, next.status,
+      next.sort, next.needsReview ? 1 : 0, next.secret ? 1 : 0, rev, at, next.x, next.y, next.w, next.color, id);
     if (content) saveCardVersion({ ...next, rev, updatedAt: at });
     touch(p);
     return card(p, id);
@@ -200,7 +213,7 @@ type TakeRow = Omit<Take, "rough"> & { rough: number };
 const toTake = (t: TakeRow): Take => ({ ...t, rough: !!t.rough });
 
 function snapshot(p: string): Snapshot {
-  return { project: project(p), cards: cards(p), links: links(p), assets: listAssets(p),
+  return { project: project(p), cards: cards(p), links: links(p), board: board(p), assets: listAssets(p),
     references: refs(p), chapters: chapters(p), messages: messages(p), provider: imageProvider().info, partner: choice(p) ? { id: choice(p)!.info.id, name: choice(p)!.info.name, offline: false } : offlineHelper.info,
     partners: [{ ...offlineHelper.info, company: "", model: "rules", paid: false, terms: "", blocked: null }, ...textProviders().map(t => ({ ...t.info, offline: false, blocked: t.blocked() ?? (t.info.paid && !liveEnabled() ? "Paid AI is switched off" : null) }))],
     answering: !!one("SELECT 1 FROM ai_calls WHERE projectId=? AND purpose='chat' AND status='running'", p) };
@@ -222,7 +235,7 @@ async function duplicate(p: string) {
     })) });
   };
   const fields = {
-    assets: [], cards: [], links: ["fromId", "toId"], refs: ["cardId", "assetId", "replacesId"],
+    assets: [], cards: [], links: ["fromId", "toId"], refs: ["cardId", "assetId", "replacesId"], board_items: ["assetId"],
     chapters: [], messages: [], takes: ["panelId", "assetId"],
   };
   const groups = Object.entries(fields).map(([name, references]) => ({
@@ -371,6 +384,32 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
     return found(one<Link>("SELECT id,fromId,toId,label FROM links WHERE fromId=? AND toId=?", from.id, to.id));
   }],
   ["DELETE", `${P}/links/:id`, ({ p, id }) => { run("DELETE FROM links WHERE id=? AND projectId=?", id, p); return {}; }],
+
+  // The Story Map board. Moving things never changes what a card says, so it leaves history alone.
+  ["POST", `${P}/board/move`, ({ p, body }) => transaction(() => {
+    const moves = (v: unknown) => {
+      if (!Array.isArray(v) || v.length > 500) throw new Invalid("Bad list.");
+      return v.map(m => ({ id: text((m as Body)?.id, 64), x: place((m as Body).x), y: place((m as Body).y) }));
+    };
+    for (const m of moves(body.cards ?? [])) run("UPDATE cards SET x=?,y=? WHERE id=? AND projectId=?", m.x, m.y, m.id, p);
+    for (const m of moves(body.items ?? [])) run("UPDATE board_items SET x=?,y=? WHERE id=? AND projectId=?", m.x, m.y, m.id, p);
+    touch(p); return {};
+  })],
+  ["POST", `${P}/board/items`, ({ p, body }) => {
+    const kind = oneOf(body.kind, ["picture", "zone"]), id = randomUUID();
+    const assetId = kind === "picture" ? found(one<{ id: string }>("SELECT id FROM assets WHERE id=? AND projectId=?", text(body.assetId, 64), p)).id : null;
+    if (one<{ n: number }>("SELECT COUNT(*) n FROM board_items WHERE projectId=?", p)!.n >= 500) throw new Invalid("The board is full. Remove something first.");
+    run("INSERT INTO board_items(id,projectId,kind,assetId,label,x,y,w,h,createdAt) VALUES(?,?,?,?,?,?,?,?,?,?)", id, p, kind, assetId, text(body.label ?? "", 100).trim(),
+      place(body.x), place(body.y), place(body.w, 60, 4000), place(body.h, 60, 4000), now());
+    touch(p); return boardItem(p, id);
+  }],
+  ["PATCH", `${P}/board/items/:id`, ({ p, id, body }) => {
+    const old = boardItem(p, id);
+    run("UPDATE board_items SET label=?,x=?,y=?,w=?,h=? WHERE id=?", body.label === undefined ? old.label : text(body.label, 100).trim(), body.x === undefined ? old.x : place(body.x),
+      body.y === undefined ? old.y : place(body.y), body.w === undefined ? old.w : place(body.w, 60, 4000), body.h === undefined ? old.h : place(body.h, 60, 4000), id);
+    touch(p); return boardItem(p, id);
+  }],
+  ["DELETE", `${P}/board/items/:id`, ({ p, id }) => { run("DELETE FROM board_items WHERE id=? AND projectId=?", id, p); touch(p); return {}; }],
 
   ["PATCH", `${P}/assets/:id`, ({ p, id, body }) => {
     if (typeof body.mayShare !== "boolean") throw new Invalid("Choose private or allowed.");

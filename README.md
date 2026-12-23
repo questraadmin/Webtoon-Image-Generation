@@ -58,7 +58,7 @@ Open Usage and diagnostics, then **Compare models**. Add cases by hand or import
 
 ## Your work
 
-Everything is saved in the `runtime` folder. To back up, close the app and copy that folder. When you update to a newer version, move `runtime` and `.env.local` into the new folder. The first time a newer version opens your projects it keeps an untouched copy beside them, named `studio.db.before-v2`.
+Everything is saved in the `runtime` folder. To back up, close the app and copy that folder. When you update to a newer version, move `runtime` and `.env.local` into the new folder. The first time a newer version opens your projects it keeps an untouched copy beside them, named like `studio.db.before-v3`.
 
 ## Shortcuts in Workshop
 

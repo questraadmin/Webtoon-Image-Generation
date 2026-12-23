@@ -16,7 +16,14 @@ export type Card = {
   sort: number; rev: number; needsReview: boolean; source: "you" | "partner"; updatedAt: number;
   /** True when the main character doesn't know this yet. */
   secret: boolean;
+  /** Place on the Story Map board. Unset until the creator moves the card. */
+  x?: number | null; y?: number | null; w?: number | null;
+  /** One of BOARD_COLORS, or empty for the plain card. */
+  color?: string;
 };
+export const BOARD_COLORS = ["", "sand", "rose", "sky", "moss", "plum"] as const;
+/** A mood picture or a labelled zone on the board. Story cards carry their own place. */
+export type BoardItem = { id: string; kind: "picture" | "zone"; assetId: string | null; label: string; x: number; y: number; w: number; h: number };
 export type CardVersion = { rev: number; title: string; body: string; status: CardStatus; at: number };
 /** A named connection. Scenes link to the characters and places that appear in them. */
 export type Link = { id: string; fromId: string; toId: string; label: string };
@@ -76,6 +83,6 @@ export type CompareRun = { id: string; batchId: string; caseId: string; provider
 export type CompareSummary = { provider: string; model: string; set: string; hash: string; answers: number; finished: number; valid: number; rated: number; accepted: number; scores: Record<string, number | null>; ms: number | null; cost: number; costUnknown: boolean; perAccepted: number | null; outputTokens: number | null; reasoningTokens: number | null };
 export type Cover = { line: string; bands: { y: number; h: number; color: string }[]; panels: { x: number; y: number; w: number; h: number; tone: number; assetId: string | null }[] };
 export type Snapshot = {
-  project: Project; cards: Card[]; links: Link[]; assets: Asset[]; references: Reference[]; chapters: Chapter[];
+  project: Project; cards: Card[]; links: Link[]; board: BoardItem[]; assets: Asset[]; references: Reference[]; chapters: Chapter[];
   messages: Message[]; provider: ProviderInfo; partner: PartnerInfo; partners: PartnerChoice[]; answering: boolean;
 };

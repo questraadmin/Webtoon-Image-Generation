@@ -52,6 +52,16 @@ CREATE TABLE compare_cases(id TEXT PRIMARY KEY, title TEXT NOT NULL, task TEXT N
 CREATE TABLE compare_runs(id TEXT PRIMARY KEY, batchId TEXT NOT NULL, caseId TEXT NOT NULL REFERENCES compare_cases ON DELETE CASCADE, provider TEXT NOT NULL, model TEXT NOT NULL, label TEXT NOT NULL,
   instructionSet TEXT NOT NULL, instructionHash TEXT NOT NULL, status TEXT NOT NULL, reply TEXT, valid INTEGER, ms INTEGER, callId TEXT, error TEXT, scores TEXT, accepted INTEGER, notes TEXT, ratedAt INTEGER,
   revealed INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL);
+`, `
+-- Where each card sits on the Story Map board. Empty until the creator moves it.
+ALTER TABLE cards ADD COLUMN x REAL;
+ALTER TABLE cards ADD COLUMN y REAL;
+ALTER TABLE cards ADD COLUMN w REAL;
+ALTER TABLE cards ADD COLUMN color TEXT NOT NULL DEFAULT '';
+-- Things on the board that are not story cards: mood pictures and labelled zones.
+CREATE TABLE board_items(id TEXT PRIMARY KEY, projectId TEXT NOT NULL REFERENCES projects ON DELETE CASCADE, kind TEXT NOT NULL,
+  assetId TEXT REFERENCES assets ON DELETE CASCADE, label TEXT NOT NULL DEFAULT '', x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, createdAt INTEGER NOT NULL);
+CREATE INDEX board_items_project ON board_items(projectId);
 `];
 
 export function openDatabase(file: string) {

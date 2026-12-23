@@ -1,9 +1,10 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { beatsToSequence, planBeats } from "../domain/plan.ts";
 import { nextSteps, splitCapture, type Step } from "../domain/sparks.ts";
 import { CARD_KINDS, type Card, type CardKind } from "../domain/types.ts";
 import { api, assetUrl } from "./client.ts";
+import { Board } from "./Board.tsx";
 import { PartnerSide } from "./Partner.tsx";
 import { KIND, useStudio, type Studio } from "./studio.ts";
 import { Icon, Menu, Seg, Status } from "./ui.tsx";
@@ -68,10 +69,23 @@ export function StoryMap() {
     const after = drag.sort < over.sort, before = after ? over.sort : list[i - 1]?.sort ?? over.sort - 1, next = after ? list[i + 1]?.sort ?? over.sort + 1 : over.sort;
     void s.act(() => api("PATCH", `${s.path}/cards/${drag.id}`, { sort: (before + next) / 2 }));
   };
+  // The board is the place to think; the list is the same cards in tidy sections.
+  const [mode, setMode] = useState<"board" | "list">("board");
+  useEffect(() => { try { if (localStorage.getItem("ms-map") === "list") setMode("list"); } catch { /* keep the board */ } }, []);
+  const show = (m: "board" | "list") => { setMode(m); try { localStorage.setItem("ms-map", m); } catch { /* not remembered */ } };
+  const toggle = <Seg label="Story Map view" value={mode} onChange={show} options={[["board", "Board"], ["list", "List"]]} />;
+  if (mode === "board") return <div className="split">
+    <div className="board-wrap">
+      <Board fresh={fresh} />
+      <div className="board-top board-ui">{toggle}
+        {s.cards.length > 0 && <NextStep key="next" steps={steps.length ? steps : all} onSkip={id => setSkipped(steps.length > 1 ? [...skipped, id] : [])} />}</div>
+    </div>
+    <PartnerSide />
+  </div>;
   return <div className="split">
     <main className="gp stage dots thin" aria-label="Story Map" onClick={e => { if (e.target === e.currentTarget) s.selectCard(null); }}>
-      {s.cards.length > 0 && <div className="map-bar"><Seg label="Show" value={tab} onChange={setTab} options={[["all", "Everything"], ["canon", "Canon only"], ...CARD_KINDS.filter(k => k !== "premise" && k !== "note").map(k => [k, KIND[k].many] as const)]} />
-        <span className="c2 t12">{s.cards.filter(c => c.status === "canon").length} of {s.cards.length} in canon</span></div>}
+      <div className="map-bar">{toggle}{s.cards.length > 0 && <><Seg label="Show" value={tab} onChange={setTab} options={[["all", "Everything"], ["canon", "Canon only"], ...CARD_KINDS.filter(k => k !== "premise" && k !== "note").map(k => [k, KIND[k].many] as const)]} />
+        <span className="c2 t12">{s.cards.filter(c => c.status === "canon").length} of {s.cards.length} in canon</span></>}</div>
       {/* One jotting box for the empty map and the full one, so the cursor stays put when the first card lands. */}
       <div className={s.cards.length ? "map-tools" : "begin"}>
         {!s.cards.length && <><h2 key="h" className="t20 w6">Where does this story begin?</h2><p key="p" className="c2">Start anywhere. You can draw before the rest is written.</p>

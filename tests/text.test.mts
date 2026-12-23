@@ -160,6 +160,10 @@ test("comparison: same words, blind until rated, then totals", async () => {
 test("older projects are copied before they are upgraded", async () => {
   const { migrations, openDatabase } = await import("../src/server/db.ts"), at = join(dir, "old.db"), old = new DatabaseSync(at);
   old.exec(migrations[0] + "; PRAGMA user_version=1; INSERT INTO projects(id,title,createdAt,updatedAt) VALUES('a','Kept',1,1);"); old.close();
-  const next = openDatabase(at); assert.deepEqual({ ...next.prepare("SELECT title,partnerId,allowed FROM projects").get() }, { title: "Kept", partnerId: "offline", allowed: "[]" }); next.close();
-  const copy = new DatabaseSync(at + ".before-v2"); assert.equal(copy.prepare("PRAGMA user_version").get()!.user_version, 1); assert.equal(copy.prepare("SELECT title FROM projects").get()!.title, "Kept"); copy.close();
+  const next = openDatabase(at); assert.deepEqual({ ...next.prepare("SELECT title,partnerId,allowed FROM projects").get() }, { title: "Kept", partnerId: "offline", allowed: "[]" });
+  // Cards made before the board existed have no place yet, and the board starts empty.
+  next.exec("INSERT INTO cards(id,projectId,kind,title,body,status,sort,source,updatedAt) VALUES('c','a','note','t','b','idea',1,'you',1)");
+  assert.deepEqual({ ...next.prepare("SELECT x,y,w,color FROM cards").get() }, { x: null, y: null, w: null, color: "" });
+  assert.equal(next.prepare("SELECT COUNT(*) n FROM board_items").get()!.n, 0); next.close();
+  const copy = new DatabaseSync(`${at}.before-v${migrations.length}`); assert.equal(copy.prepare("PRAGMA user_version").get()!.user_version, 1); assert.equal(copy.prepare("SELECT title FROM projects").get()!.title, "Kept"); copy.close();
 });
