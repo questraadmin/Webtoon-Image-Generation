@@ -211,4 +211,8 @@ details{border:1px solid var(--line);border-radius:10px;padding:10px 12px}summar
   .sheet-action .sheet-visual{grid-column:1;grid-row:span 2;height:40px;margin:0}
   .sheet-action>i{grid-column:2;grid-row:1;margin:0}
   .sheet-action>span:last-child{grid-column:2/-1;padding:0}
+  dialog:has(.sketch-pad) .modal-in{padding:12px 14px;gap:9px}
+  .sketch-pad,.sketch-controls{gap:8px}
+  .sketch-paper{max-width:min(100%,235px,26dvh)}
+  .sketch-controls button{touch-action:manipulation}
 }

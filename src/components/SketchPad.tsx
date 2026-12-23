@@ -12,6 +12,7 @@ const SIZES = [["4", "Fine"], ["10", "Medium"], ["24", "Broad"]] as const;
 export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<boolean>; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null), strokes = useRef<Stroke[]>([]);
   const active = useRef<{ pointer: number; stroke: Stroke } | null>(null);
+  const adding = useRef(false), addTouch = useRef<{ pointer: number; x: number; y: number } | null>(null);
   const [ink, setInk] = useState<string>(INKS[0][1]), [size, setSize] = useState<string>("10");
   const [count, setCount] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState("");
 
@@ -60,7 +61,8 @@ export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<b
     paint();
   }
   async function add() {
-    if (!canvas.current || !count || busy || active.current) return;
+    if (!canvas.current || !count || adding.current || active.current) return;
+    adding.current = true;
     setBusy(true); setError("");
     try {
       const png = await new Promise<Blob | null>(resolve => canvas.current!.toBlob(resolve, "image/png"));
@@ -68,7 +70,12 @@ export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<b
         setError("The sketch could not be added. Your drawing is still here.");
       }
     } catch { setError("The sketch could not be added. Your drawing is still here."); }
-    finally { setBusy(false); }
+    finally { adding.current = false; setBusy(false); }
+  }
+  function endAddTouch(e: PointerEvent<HTMLButtonElement>) {
+    const tap = addTouch.current;
+    addTouch.current = null;
+    if (tap && tap.pointer === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) void add();
   }
 
   return <Modal title="Sketch a picture" onClose={() => { if (!busy) onClose(); }} wide>
@@ -85,7 +92,11 @@ export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<b
           <Seg label="Stroke size" options={SIZES} value={size} onChange={setSize} /></fieldset>
         <button className="btn" disabled={!count || busy} onClick={undo}><Icon name="arrow-back-up" />Undo stroke</button>
         {error && <p className="bad-text" role="alert">{error}</p>}
-        <button className="btn p" disabled={!count || busy} onClick={() => void add()}>{busy ? "Adding…" : "Add sketch to chapter"}</button>
+        <button className="btn p" disabled={!count || busy} onClick={() => void add()}
+          onPointerDown={e => { if (e.pointerType === "touch" && e.isPrimary) addTouch.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY }; }}
+          onPointerCancel={() => { addTouch.current = null; }} onPointerUp={endAddTouch}>
+          {busy ? "Adding…" : "Add sketch to chapter"}
+        </button>
       </div>
     </div>
   </Modal>;
