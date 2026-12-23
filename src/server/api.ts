@@ -386,6 +386,11 @@ if (idea && !planning) { const reply = talk(id, idea, []); if (defaultPartner() 
       if (body.allow === false) stopCalls(p);
       return project(p);
     }
+    if (body.coverId !== undefined) {
+      const coverId = body.coverId === null ? null : text(body.coverId, 64);
+      if (coverId && !one("SELECT 1 FROM assets WHERE id=? AND projectId=?", coverId, p)) throw new Invalid("That picture isn’t in this project.");
+      run("UPDATE projects SET coverId=? WHERE id=?", coverId, p);
+    }
     const next = { title: body.title === undefined ? old.title : title(body.title), status: body.status === undefined ? old.status : oneOf(body.status, ["active", "archived", "trashed"]),
       view: body.view === undefined ? old.view : oneOf(body.view, ["map", "refs", "workshop", "read"]), chapterId: (body.chapterId as string | undefined) ?? old.chapterId };
     // Looking around is not an edit, so it leaves the "last edited" time alone.

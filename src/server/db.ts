@@ -65,6 +65,9 @@ CREATE INDEX board_items_project ON board_items(projectId);
 `, `
 -- The Plan step: the idea, the answers so far, and whether the board has been built from them.
 ALTER TABLE projects ADD COLUMN plan TEXT;
+`, `
+-- A cover the creator chose for the story. Empty means the plain placeholder.
+ALTER TABLE projects ADD COLUMN coverId TEXT;
 `];
 
 export function openDatabase(file: string) {

@@ -55,6 +55,11 @@ export function Home() {
       return id;
     });
   };
+  const setCover = async (p: Entry) => {
+    const [file] = await pickFiles(false);
+    if (!file) return;
+    try { const made = await upload<Asset>(p.id, file); await change(p, { coverId: made.id }, "Cover set.", { coverId: p.coverId }); } catch (e) { toast.show((e as Error).message, { bad: true }); }
+  };
   const change = async (p: Entry, body: object, text: string, undo?: object) => {
     try { await api("PATCH", `/projects/${p.id}`, body); await load();
       toast.show(text, undo ? { undo: () => { void api("PATCH", `/projects/${p.id}`, undo).then(load); } } : {}); } catch (e) { toast.show((e as Error).message, { bad: true }); }
@@ -82,9 +87,9 @@ export function Home() {
         <button className="row" title="Library" aria-current={page === "library" ? "page" : undefined} onClick={() => open("library")}><Icon name="books" /><span className="row-text">Library</span><span className="count">{count("active") || ""}</span></button>
         <button className="row" title="Explore" aria-current={page === "explore" ? "page" : undefined} onClick={() => open("explore")}><Icon name="compass" /><span className="row-text">Explore</span></button></nav>
       {projects.some(x => x.status === "active") && <div className="recent"><h2 className="c3 t12">Recent</h2>{projects.filter(x => x.status === "active").slice(0, 5).map(x => x === latest
-        ? <Link key={x.id} className="row latest" href={`/p/${x.id}`} aria-label={`Continue in ${WHERE[x.view]}: ${x.title}`}><i className="swatch" style={tint(x.id)} />
+        ? <Link key={x.id} className="row latest" href={`/p/${x.id}`} aria-label={`Continue in ${WHERE[x.view]}: ${x.title}`}><i className="swatch" style={tint(x.id)}>{x.coverId && <Art id={x.coverId} />}</i>
           <span className="latest-text"><span className="c3 t12">Pick up where you left off</span><strong>{x.title}</strong></span><Icon name="arrow-right" size={16} /></Link>
-        : <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)} /><span className="row-text">{x.title}</span></Link>)}</div>}
+        : <Link key={x.id} className="row" href={`/p/${x.id}`} tabIndex={-1} aria-hidden="true"><i className="swatch" style={tint(x.id)}>{x.coverId && <Art id={x.coverId} />}</i><span className="row-text">{x.title}</span></Link>)}</div>}
       <Link className="row foot" href="/usage"><Icon name="chart-bar" /><span className="row-text">Usage and diagnostics</span></Link>
     </aside>
     <main className={"gp stage thin page-" + page}>
@@ -115,12 +120,14 @@ export function Home() {
       {data && page === "library" && <section className="shelf mine"><h2 className="sr">{{ active: "Projects", archived: "Archived", trashed: "Trash" }[shelf]}</h2>
         {!shown.length && <p className="c2">{find ? "No project has that title." : { active: "No projects here.", archived: "Archived projects appear here. They keep everything.", trashed: "Trash is empty." }[shelf]}</p>}
         <ul className="books">{shown.map(p => { const lead = shelf === "active" && p === latest && !find; return <li key={p.id} className={"book" + (lead ? " lead" : "")}>
-          <Link href={`/p/${p.id}`} tabIndex={-1} aria-hidden="true" className="cover" style={tint(p.id)}><StripCover cover={p.cover} /></Link>
+          <Link href={`/p/${p.id}`} tabIndex={-1} aria-hidden="true" className="cover" style={tint(p.id)}>{p.coverId ? <Art id={p.coverId} /> : <StripCover cover={p.cover} />}</Link>
           <div className="book-text">{lead && <span className="c2">Pick up where you left off</span>}{renaming === p.id ? <Commit label="Project title" value={p.title} maxLength={200} onSave={t => { setRenaming(""); void change(p, { title: t }, "Renamed."); }} /> : <Link href={`/p/${p.id}`} className="book-title">{p.title}</Link>}
             {lead && p.cover.line && <p className="c2 clamp">{p.cover.line}</p>}<span className="c2 t12">Edited {ago(p.updatedAt)}</span>
             {lead && <Link href={`/p/${p.id}`} className="btn p">Continue in {WHERE[latest.view]}</Link>}</div>
           <Menu label={`Options for ${p.title}`} items={[
             ...(shelf === "active" ? [{ label: "Rename", icon: "pencil", run: () => setRenaming(p.id) },
+              { label: p.coverId ? "Change the cover" : "Choose a cover", icon: "photo", run: () => void setCover(p) },
+              ...(p.coverId ? [{ label: "Remove the cover", icon: "photo-off", run: () => change(p, { coverId: null }, "Cover removed.", { coverId: p.coverId }) }] : []),
               { label: "Duplicate", icon: "copy", run: () => { void api("POST", `/projects/${p.id}/duplicate`).then(() => { toast.show("Duplicated with its pictures and history."); return load(); }, e => toast.show(e.message, { bad: true })); } },
               { label: "Archive", icon: "archive", run: () => change(p, { status: "archived" }, "Archived.", { status: "active" }) }] : [{ label: "Move back to projects", icon: "arrow-back-up", run: () => change(p, { status: "active" }, "Moved back to your projects.") }]),
             shelf === "trashed" ? { label: "Delete forever", icon: "trash", danger: true, run: () => { setTyped(""); setDeleting(p); } }
@@ -141,6 +148,9 @@ function tint(id: string) {
   let n = 0; for (const ch of id) n = (n * 31 + ch.charCodeAt(0)) % 997;
   return { "--h": String([18, 32, 348, 8, 44, 328, 268][n % 7]), "--h2": String([340, 12, 24, 44, 8, 20, 330][n % 7]) } as React.CSSProperties;
 }
+/** The cover the creator chose. */
+// eslint-disable-next-line @next/next/no-img-element -- Private local files; the image optimizer would keep a second copy.
+const Art = ({ id }: { id: string }) => <img className="cover-art" src={assetUrl(id)} alt="" />;
 function StripCover({ cover: { line, bands, panels } }: { cover: Cover }) {
   if (!panels.length) return <span className="cover-line">{line || "Nothing written yet"}</span>;
   const x = (n: number) => `${n / STRIP_WIDTH * 100}%`, y = (n: number) => `${n / 1300 * 100}%`;

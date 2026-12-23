@@ -467,3 +467,5 @@ button.plan-part:hover{border-color:var(--ink-3)}
 .seg.steps{list-style:none;margin:0 auto;padding:3px;display:flex;gap:2px}.seg.steps li{display:flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;color:var(--ink-3)}
 .seg.steps li.done{color:var(--ink-2)}.seg.steps li.done .ti{color:var(--ok)}.seg.steps li.on{background:var(--bg-300);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ember)}
 @media(max-width:900px){.plan-room{grid-template-columns:minmax(0,1fr);overflow:auto}.plan-parts{grid-template-columns:minmax(0,1fr)}}
+/* A cover the creator chose fills the same rectangle as the grey placeholder. */
+.cover-art{display:block;width:100%;height:100%;object-fit:cover}.swatch{overflow:hidden}

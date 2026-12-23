@@ -7,6 +7,8 @@ export type Project = {
   view: View; chapterId: string | null; partnerId: string;
   /** Outside services the creator lets read this project. */
   allowed: string[];
+  /** A picture the creator chose as the cover. Empty means the plain placeholder. */
+  coverId: string | null;
   /** The questions asked before the board is built. Empty for projects that never had a Plan step. */
   plan: import("./planning.ts").Plan | null;
 };

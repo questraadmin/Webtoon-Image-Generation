@@ -219,6 +219,12 @@ test("projects can be imported, renamed, copied, archived and deleted safely", a
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Library" }).click();
   const book = (name: string) => page.locator(".book").filter({ has: page.getByRole("link", { name, exact: true }) });
   const option = async (name: string, action: string) => { await book(name).getByRole("button", { name: `Options for ${name}` }).click(); await page.getByRole("menuitem", { name: action }).click(); };
+  // A cover is the creator's own picture; without one the plain placeholder stays.
+  await expect(book("Harbour").locator(".cover-art")).toHaveCount(0);
+  await choose(page, () => option("Harbour", "Choose a cover"), [file("cover.png", 600, 800)]);
+  await expect(book("Harbour").locator(".cover-art")).toBeVisible();
+  await option("Harbour", "Remove the cover"); await expect(book("Harbour").locator(".cover-art")).toHaveCount(0);
+  await button(page, "Undo").click(); await expect(book("Harbour").locator(".cover-art")).toBeVisible();
   await option("Harbour", "Duplicate"); await expect(book("Harbour (copy)")).toBeVisible();
   await option("Harbour", "Archive"); await expect(book("Harbour")).toHaveCount(0);
   await button(page, "Undo").click(); await expect(book("Harbour")).toBeVisible();
