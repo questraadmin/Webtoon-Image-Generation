@@ -66,7 +66,7 @@ export function Home() {
     <main className="gp stage thin">
       {shelf === "active" && <section className={"hero" + (projects.length ? "" : " first")}>
         <div className="hero-copy">
-        <h1>What story are<br className="hero-break" /> we <span>making?</span></h1>
+        <h1>What story are<br className="hero-break" /> we making?</h1>
         <p className="c2">Start with a sentence, a scene or a picture.</p>
         <form className="g3 prompt" onSubmit={e => { e.preventDefault(); if (can) void start(); }}>
           <textarea ref={box} aria-label="Your story idea" rows={3} maxLength={20000} value={idea} placeholder="Describe your idea" onChange={e => setIdea(e.target.value)}
