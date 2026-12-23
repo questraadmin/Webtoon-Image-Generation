@@ -16,7 +16,8 @@ export type Studio = Snapshot & {
   selection: Selection; select: (s: Selection) => void;
   region: Region | null; setRegion: (r: Region | null) => void;
   cardId: string | null; selectCard: (id: string | null) => void;
-  editCard: (card: Card | { kind: CardKind; title?: string; body?: string; source?: "partner"; onSaved?: () => void }) => void;
+  /** `ask` opens the card with that question already written in, ready to answer. */
+  editCard: (card: (Card | { kind: CardKind; title?: string; body?: string; source?: "partner"; onSaved?: () => void }) & { ask?: string }) => void;
   extra: ContextItem[]; setExtra: (c: ContextItem[]) => void; path: string;
   addArtwork: (files: File[]) => Promise<Asset[]>;
 };

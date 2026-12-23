@@ -9,7 +9,8 @@ const PAPER = "#f4efe3", WIDTH = 800, HEIGHT = 900;
 const INKS = [["Graphite", "#292c34"], ["Red", "#b3493c"], ["Blue", "#386ba9"]] as const;
 const SIZES = [["4", "Fine"], ["10", "Medium"], ["24", "Broad"]] as const;
 
-export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<boolean>; onClose: () => void }) {
+export function SketchPad({ onAdd, onClose, title = "Sketch a picture", action = "Add sketch to chapter", note = "Draw with a mouse, pen, or touch. Your sketch becomes a picture you can crop and letter in the Workshop." }:
+  { onAdd: (file: File) => Promise<boolean>; onClose: () => void; title?: string; action?: string; note?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), strokes = useRef<Stroke[]>([]);
   const active = useRef<{ pointer: number; stroke: Stroke } | null>(null);
   const adding = useRef(false), addTouch = useRef<{ pointer: number; x: number; y: number } | null>(null);
@@ -78,12 +79,12 @@ export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<b
     if (tap && tap.pointer === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) void add();
   }
 
-  return <Modal title="Sketch a picture" onClose={() => { if (!busy) onClose(); }} wide>
+  return <Modal title={title} onClose={() => { if (!busy) onClose(); }} wide>
     <div className="sketch-pad">
       <canvas ref={canvas} className="sketch-paper" aria-label="Drawing area" width={WIDTH} height={HEIGHT}
         onPointerDown={start} onPointerMove={move} onPointerUp={e => finish(e, true)} onPointerCancel={e => finish(e, false)} onLostPointerCapture={e => finish(e, false)} />
       <div className="stack sketch-controls">
-        <p className="c2">Draw with a mouse, pen, or touch. Your sketch becomes a picture you can crop and letter in the Workshop.</p>
+        <p className="c2">{note}</p>
         <fieldset disabled={busy} className="scene-rhythm"><legend>Ink</legend><div className="bar wrap">
           {INKS.map(([name, color]) => <button key={name} className="btn sketch-ink" aria-pressed={ink === color} onClick={() => setInk(color)}>
             <span aria-hidden="true" style={{ backgroundColor: color }} />{name}</button>)}
@@ -95,7 +96,7 @@ export function SketchPad({ onAdd, onClose }: { onAdd: (file: File) => Promise<b
         <button className="btn p" disabled={!count || busy} onClick={() => void add()}
           onPointerDown={e => { if (e.pointerType === "touch" && e.isPrimary) addTouch.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY }; }}
           onPointerCancel={() => { addTouch.current = null; }} onPointerUp={endAddTouch}>
-          {busy ? "Adding…" : "Add sketch to chapter"}
+          {busy ? "Adding…" : action}
         </button>
       </div>
     </div>

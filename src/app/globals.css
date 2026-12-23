@@ -201,3 +201,26 @@ details{border:1px solid var(--line);border-radius:10px;padding:10px 12px}summar
   .sketch-paper{max-width:min(100%,235px,26dvh)}
   .sketch-controls button{touch-action:manipulation}
 }
+
+/* Story Map: jotting, next step, and the card desk */
+.map-tools{display:grid;gap:10px;padding:4px 24px 0}
+.capture{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.capture:focus-within{border-color:var(--line2);background:rgba(255,255,255,.06)}
+.capture .inp{min-height:40px;font-size:14px}.capture .btn{height:40px}
+.begin .capture{margin-top:8px}.begin-or{margin:28px 0 0}
+.nudge{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px 12px 10px 14px;border-radius:14px;border:1px dashed var(--line2);color:var(--ink)}
+.nudge p{min-width:200px;font-size:14px;line-height:20px}.nudge p span{display:block}.nudge>i{color:var(--ink2)}
+.mono{width:28px;height:28px;margin-top:1px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--soft);font-weight:600;font-size:13px}
+@keyframes fresh{from{border-color:rgba(255,255,255,.7);box-shadow:0 0 0 4px rgba(255,255,255,.12)}}
+.tile.fresh{animation:fresh 1.6s ease-out}
+dialog:has(.card-desk){width:min(980px,calc(100vw - 32px))}
+.card-desk{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+.desk-main{min-width:0}.desk-title{font-size:18px;font-weight:600;min-height:40px}.desk-writing{font-size:14px;line-height:22px}.desk-count{margin-top:-8px}
+.desk-side{display:grid;gap:14px;position:sticky;top:0}
+.spark{display:grid;gap:10px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.spark-q{font-size:16px;line-height:23px;font-weight:600;letter-spacing:-.01em;min-height:69px}
+.desk-side .scene-preview-scroll{height:300px}
+/* On a phone the question sits above the writing and the picture preview below it. */
+@media(max-width:820px){.card-desk{grid-template-columns:minmax(0,1fr)}.desk-side{display:contents}.spark{order:-1}.desk-side .scene-preview{order:1}.spark-q{min-height:0}.desk-side .scene-preview-scroll{height:220px}.map-tools{padding:4px 14px 0}}
+@media(prefers-reduced-motion:reduce){.tile.fresh{animation:none}}
+.capture-kind .seg{background:none;border-color:transparent;padding:0}.capture-kind>span{flex:none}

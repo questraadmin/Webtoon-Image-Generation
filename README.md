@@ -42,6 +42,16 @@ Also set a hard spending limit on the provider’s own site. The app’s limits 
 
 **If contact is lost:** the app doesn’t retry. The highest possible cost stays on hold until you enter the real figure on the usage page.
 
+## Build the story by hand
+
+Nothing on the Story Map needs a conversation model.
+
+- **Jot ideas.** Type a line in the box at the top of the Story Map and press Enter. `Rin: a night courier` makes a card named Rin. Choose what kind of idea it is underneath.
+- **Answer a question.** Every card has a question beside the writing. Press **Answer this** to write under it, or **Another** for a different one. The questions are fixed text in `src/domain/sparks.ts` and can be rewritten freely.
+- **Follow the next step.** The Story Map suggests one thing to do next from what the story already has. **Something else** shows a different suggestion.
+- **See a scene as pictures.** A scene card previews its pictures and speech bubbles while you write.
+- **Sketch a reference.** Open a character, place or art direction card and press **Sketch one** to draw it by hand.
+
 ## Compare models
 
 Open Usage and diagnostics, then **Compare models**. Add cases by hand or import a file. Each model gets exactly the same words, and you rate the answers before seeing who wrote them. [How to write instructions and cases](instructions/README.md).

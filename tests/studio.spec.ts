@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { picture } from "./fixture.ts";
 
 const problems: string[] = [];
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 test.afterEach(() => { expect(problems).toEqual([]); });
 
-const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
+const button = (page: Page | Locator, name: string | RegExp) => page.getByRole("button", { name, exact: typeof name === "string" });
 const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 const file = (name: string, w = 800, h = 1000) => ({ name, mimeType: "image/png", buffer: picture(w, h) });
 async function choose(page: Page, click: () => Promise<void>, files: ReturnType<typeof file>[]) { const wait = page.waitForEvent("filechooser"); await click(); await (await wait).setFiles(files); }
@@ -279,6 +279,72 @@ test("a blank sheet lets the creator draft, sketch, and read without AI", async 
   await expect(page.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();
   await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Read" }).click();
   await expect(page.getByRole("img", { name: "I thought you’d left." })).toBeAttached();
+  expect(generation).toEqual([]);
+});
+
+test("the Story Map is quick to fill by hand, with questions and a next step", async ({ page }) => {
+  const generation: string[] = [];
+  page.on("request", request => { if (/\/(messages|jobs)$/.test(new URL(request.url()).pathname)) generation.push(request.url()); });
+  await page.goto("/");
+  await button(page, "Blank project").click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Story Map" }).click();
+  const map = page.getByRole("main", { name: "Story Map" }), jot = map.getByLabel("Jot an idea"), kinds = map.getByRole("group", { name: "Kind of idea" });
+
+  // Jot without opening anything: Enter adds the card and keeps the cursor ready for the next one.
+  await jot.fill("Rin: a night courier");
+  await jot.press("Enter");
+  await expect(button(map, "Open Rin")).toBeVisible();
+  await expect(jot).toBeFocused();
+  await expect(jot).toHaveValue("");
+  await button(kinds, "Scene").click();
+  await jot.fill("Rin stops at the gate. “It was locked last night.” A light comes on upstairs.");
+  await jot.press("Enter");
+  await expect(button(map, "Open Rin stops at the gate")).toBeVisible();
+
+  // The next step follows the story, and another is always on offer.
+  const next = map.getByRole("region", { name: "Next step" });
+  await expect(next).toContainText("Say what this story is about");
+  await button(next, "Something else").click();
+  await expect(next).toContainText("Rin is still a sketch");
+  await button(next, "Work on Rin").click();
+
+  // The card opens with the question written in. Closing without typing asks nothing.
+  const card = page.getByRole("dialog", { name: "Character" }), writing = card.getByRole("textbox", { name: /Who they are/ });
+  await expect(writing).toHaveValue("a night courier\n\nWhat do they want that they would never say out loud?\n");
+  await button(card, "Close").click();
+  await expect(card).toBeHidden();
+  await button(map, "Open Rin").click();
+  await expect(writing).toHaveValue("a night courier");
+
+  // A question becomes part of the writing, and typing carries straight on.
+  const question = await card.locator(".spark-q").innerText();
+  await button(card, "Another").click();
+  await expect(card.locator(".spark-q")).not.toHaveText(question);
+  const asked = await card.locator(".spark-q").innerText();
+  await button(card, "Answer this").click();
+  await expect(writing).toBeFocused();
+  await page.keyboard.type("To stop taking jobs from people she fears.");
+  await expect(writing).toHaveValue(`a night courier\n\n${asked}\nTo stop taking jobs from people she fears.`);
+
+  // Sketch the character by hand, straight onto the card.
+  await button(card, "Sketch one").click();
+  const pad = page.getByRole("dialog", { name: "Sketch a reference" }), paper = await pad.getByLabel("Drawing area").boundingBox();
+  await page.mouse.move(paper!.x + 60, paper!.y + 60); await page.mouse.down(); await page.mouse.move(paper!.x + 160, paper!.y + 180, { steps: 6 }); await page.mouse.up();
+  await button(pad, "Add as reference").click();
+  await expect(pad).toBeHidden();
+  await expect(card.getByRole("button", { name: "Open Hand-drawn sketch" })).toBeVisible();
+  await button(card, "Save").click();
+  await expect(map.getByRole("img", { name: "Hand-drawn sketch" })).toBeVisible();
+
+  // A scene shows its pictures while it is written.
+  await button(map, "Open Rin stops at the gate").click();
+  const scene = page.getByRole("dialog", { name: "Scene" }), pictures = scene.getByRole("region", { name: "Scene as pictures" });
+  await expect(pictures.getByText("A light comes on upstairs.")).toBeVisible();
+  await expect(scene.getByText("2 pictures · 1 line of dialogue")).toBeVisible();
+  await button(scene, "Close").click();
+
+  await page.reload();
+  await expect(button(map, "Open Rin")).toBeVisible();
   expect(generation).toEqual([]);
 });
 
