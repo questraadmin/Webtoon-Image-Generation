@@ -244,9 +244,9 @@ export function Workshop() {
           : <div className="empty blank-sheet"><h2 className="t20 w6">Blank sheet</h2>
             <p className="c2">Start with a moment, a sketch, or a picture you already have.</p>
             <div className="sheet-actions">
-              <button className="btn sheet-action" onClick={() => setDialog("scene")}><Icon name="pencil" size={22} /><strong>Write a scene</strong><span>See your lines as panels and speech bubbles.</span></button>
-              <button className="btn sheet-action" onClick={() => setDialog("sketch")}><Icon name="brush" size={22} /><strong>Sketch a picture</strong><span>Block out a pose, a place, or a composition.</span></button>
-              <button className="btn sheet-action" onClick={() => void importInto()}><Icon name="upload" size={22} /><strong>Import artwork</strong><span>Bring your drawings straight onto the strip.</span></button>
+              <button className="btn sheet-action" onClick={() => setDialog("scene")}><span className="sheet-visual sheet-story" aria-hidden="true"><span /><span /><span /></span><Icon name="pencil" size={18} /><strong>Write a scene</strong><span>See your lines as panels and speech bubbles.</span></button>
+              <button className="btn sheet-action" onClick={() => setDialog("sketch")}><span className="sheet-visual sheet-sketch" aria-hidden="true"><span /><span /></span><Icon name="brush" size={18} /><strong>Sketch a picture</strong><span>Block out a pose, a place, or a composition.</span></button>
+              <button className="btn sheet-action" onClick={() => void importInto()}><span className="sheet-visual sheet-import" aria-hidden="true"><span /><span /></span><Icon name="upload" size={18} /><strong>Import artwork</strong><span>Bring your drawings straight onto the strip.</span></button>
             </div>
             <button className="btn q" onClick={() => { addPanels([newPanel()]); setTab("edit"); }}><Icon name="plus" />Blank picture</button></div>)}
       </div>

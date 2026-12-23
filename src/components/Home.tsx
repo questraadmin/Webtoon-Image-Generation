@@ -65,8 +65,9 @@ export function Home() {
     </aside>
     <main className="gp stage thin">
       {shelf === "active" && <section className={"hero" + (projects.length ? "" : " first")}>
-        <h1 className="t28 w6">What story are we making?</h1>
-        <p className="c2">Start with a sentence, a scene or a picture. Nothing else is needed yet.</p>
+        <div className="hero-copy">
+        <h1>What story are<br className="hero-break" /> we <span>making?</span></h1>
+        <p className="c2">Start with a sentence, a scene or a picture.</p>
         <form className="g3 prompt" onSubmit={e => { e.preventDefault(); if (can) void start(); }}>
           <textarea ref={box} aria-label="Your story idea" rows={3} maxLength={20000} value={idea} placeholder="Describe your idea" onChange={e => setIdea(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) void start(); } }} />
@@ -75,8 +76,14 @@ export function Home() {
           <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
             <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
         </form>
-        <div className="bar mid"><button className="btn" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { view: "workshop" })).id)}><Icon name="plus" />Blank project</button>
-          <button className="btn" disabled={busy} onClick={importStrip}><Icon name="upload" />Import artwork</button></div>
+        <div className="bar wrap hero-actions"><button className="btn blank-start" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", { view: "workshop" })).id)}><Icon name="plus" />Blank project</button>
+          <button className="btn q" disabled={busy} onClick={importStrip}><Icon name="upload" />Import artwork</button></div>
+        </div>
+        <div className="hero-visual" aria-hidden="true">
+          <div className="hero-sheet sheet-shadow" />
+          {latest?.cover.panels.some(panel => panel.assetId) ? <div className="hero-sheet hero-real"><StripCover cover={latest.cover} /></div>
+            : <div className="hero-sheet sample-strip"><span /><span /><span /></div>}
+        </div>
       </section>}
       {error && <div className="notice" role="alert">{error}<button className="btn sm" onClick={load}>Try again</button></div>}
       {!data && !error && <p className="c2 pad" role="status">Opening your projects…</p>}
