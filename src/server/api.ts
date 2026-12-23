@@ -206,32 +206,76 @@ function snapshot(p: string): Snapshot {
     answering: !!one("SELECT 1 FROM ai_calls WHERE projectId=? AND purpose='chat' AND status='running'", p) };
 }
 async function duplicate(p: string) {
-  const source = project(p), table = (name: string) => all<Record<string, SQLInputValue>>(`SELECT * FROM ${name} WHERE projectId=?`, p);
-  const names = ["assets", "cards", "links", "refs", "chapters", "messages", "takes"];
-  const rows = Object.fromEntries(names.map(name => [name, table(name)]));
-  const map = new Map<string, string>([[p, randomUUID()]]);
-  const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-  // Every id is a random UUID, so one pass re-links rows and saved documents alike.
-  const swap = (v: SQLInputValue) => typeof v !== "string" ? v : v.replace(uuid, old => map.get(old) ?? (map.set(old, randomUUID()), map.get(old)!));
-  const copies = rows.assets.map(a => [String(a.id), String(swap(a.id))]);
-  await Promise.all(copies.map(([from, to]) => copyFile(join(runtime().assets, from), join(runtime().assets, to))));
+  const source = project(p), copyId = randomUUID(), ids = new Map<string, string>([[p, copyId]]);
+  const remap = (id: string) => {
+    const mapped = ids.get(id) ?? randomUUID();
+    ids.set(id, mapped);
+    return mapped;
+  };
+  const optional = (id: string | null) => id === null ? null : remap(id);
+  const strip = (doc: string) => {
+    const saved: Strip = JSON.parse(doc);
+    return JSON.stringify({ ...saved, sequences: saved.sequences.map(q => ({
+      ...q, id: remap(q.id), sceneId: optional(q.sceneId),
+      panels: q.panels.map(panel => ({ ...panel, id: remap(panel.id), assetId: optional(panel.assetId), takeId: optional(panel.takeId) })),
+      letters: q.letters.map(letter => ({ ...letter, id: remap(letter.id), panelId: optional(letter.panelId) })),
+    })) });
+  };
+  const fields = {
+    assets: [], cards: [], links: ["fromId", "toId"], refs: ["cardId", "assetId", "replacesId"],
+    chapters: [], messages: [], takes: ["panelId", "assetId"],
+  };
+  const groups = Object.entries(fields).map(([name, references]) => ({
+    name, rows: all<Record<string, SQLInputValue> & { id: string }>(`SELECT * FROM ${name} WHERE projectId=?`, p).map(row => {
+      const copy: Record<string, SQLInputValue> & { id: string } = { ...row, id: remap(row.id), projectId: copyId };
+      for (const key of references) {
+        const id = row[key];
+        if (typeof id === "string") copy[key] = remap(id);
+      }
+      if (name === "assets") copy.mayShare = 0;
+      if (name === "takes") copy.jobId = null; // Usage stays with the original project.
+      if (name === "chapters") copy.doc = strip(String(row.doc));
+      if (name === "messages") {
+        const context: ContextItem[] = JSON.parse(String(row.context));
+        const proposals: Proposal[] = JSON.parse(String(row.proposals));
+        copy.context = JSON.stringify(context.map(item => ({ ...item, id: remap(item.id) })));
+        copy.proposals = JSON.stringify(proposals.map(proposal => {
+          const clone = { ...proposal, id: remap(proposal.id) };
+          if (clone.type === "revise") clone.cardId = remap(clone.cardId);
+          if (clone.type === "sequence") clone.sceneId = optional(clone.sceneId);
+          return clone;
+        }));
+      }
+      return { originalId: row.id, copy };
+    }),
+  }));
+  const cardHistory = all<Record<string, SQLInputValue> & { cardId: string }>(
+    "SELECT v.* FROM card_versions v JOIN cards c ON c.id=v.cardId WHERE c.projectId=?", p);
+  const chapterHistory = all<Record<string, SQLInputValue> & { id: string; chapterId: string; doc: string }>(
+    "SELECT v.* FROM chapter_versions v JOIN chapters c ON c.id=v.chapterId WHERE c.projectId=?", p);
+  const copies = groups.find(g => g.name === "assets")!.rows;
+  const attempted: string[] = [];
   try {
+    for (const { originalId, copy } of copies) {
+      attempted.push(copy.id);
+      await copyFile(join(runtime().assets, originalId), join(runtime().assets, copy.id));
+    }
     transaction(() => {
-      // Permission to share isn't copied. The copy starts private.
-      run("INSERT INTO projects(id,title,status,createdAt,updatedAt,view,chapterId,partnerId) VALUES(?,?,'active',?,?,?,?,'offline')", map.get(p)!, `${source.title} (copy)`.slice(0, 200), now(), now(), source.view, source.chapterId ? swap(source.chapterId) : null);
-      for (const name of names) for (const row of rows[name]) {
-        const keys = Object.keys(row);
-        run(`INSERT INTO ${name}(${keys}) VALUES(${keys.map(() => "?")})`, ...keys.map(k => k === "sha256" ? row[k] : swap(row[k])));
+      run("INSERT INTO projects(id,title,status,createdAt,updatedAt,view,chapterId,partnerId) VALUES(?,?,'active',?,?,?,?,'offline')",
+        copyId, `${source.title} (copy)`.slice(0, 200), now(), now(), source.view, optional(source.chapterId));
+      for (const { name, rows } of groups) for (const { copy } of rows) {
+        const keys = Object.keys(copy);
+        run(`INSERT INTO ${name}(${keys}) VALUES(${keys.map(() => "?")})`, ...Object.values(copy));
       }
-      for (const v of all<Record<string, SQLInputValue>>("SELECT v.* FROM card_versions v JOIN cards c ON c.id=v.cardId WHERE c.projectId=?", p)) {
-        run("INSERT INTO card_versions VALUES(?,?,?,?,?,?)", swap(v.cardId), v.rev, v.title, v.body, v.status, v.at);
+      for (const v of cardHistory) {
+        run("INSERT INTO card_versions VALUES(?,?,?,?,?,?)", remap(v.cardId), v.rev, v.title, v.body, v.status, v.at);
       }
-      for (const v of all<Record<string, SQLInputValue>>("SELECT v.* FROM chapter_versions v JOIN chapters c ON c.id=v.chapterId WHERE c.projectId=?", p)) {
-        run("INSERT INTO chapter_versions VALUES(?,?,?,?,?,?)", swap(v.id), swap(v.chapterId), v.label, v.auto, v.at, swap(v.doc));
+      for (const v of chapterHistory) {
+        run("INSERT INTO chapter_versions VALUES(?,?,?,?,?,?)", remap(v.id), remap(v.chapterId), v.label, v.auto, v.at, strip(v.doc));
       }
     });
-  } catch (error) { await deleteFiles(copies.map(c => c[1])); throw error; }
-  return { id: map.get(p) };
+  } catch (error) { await deleteFiles(attempted); throw error; }
+  return { id: copyId };
 }
 
 function drawRequest(value: unknown): DrawRequest {

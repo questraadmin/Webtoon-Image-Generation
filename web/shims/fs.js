@@ -21,6 +21,9 @@ export const copyFileSync = (a, b) => { void put(b, files.get(a)).catch(() => {}
 export const readFileSync = p => files.get(p);
 export const readdirSync = p => [...new Set([...files.keys()].filter(k => k.startsWith(p + "/")).map(k => k.slice(p.length + 1).split("/")[0]))].map(name => ({ name, isDirectory: () => !files.has(`${p}/${name}`) }));
 export const writeFile = (p, b) => put(p, plain(b));
-export const copyFile = (a, b) => put(b, files.get(a));
+export async function copyFile(a, b) {
+  if (!files.has(a)) throw new Error("Missing file");
+  await put(b, files.get(a));
+}
 export const readFile = async p => { if (!files.has(p)) throw new Error("Missing file"); return Buffer.from(files.get(p)); };
 export const unlink = async p => { files.delete(p); if (store) await ask(table("readwrite").delete(p)); };
