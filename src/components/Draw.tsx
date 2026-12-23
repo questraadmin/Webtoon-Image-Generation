@@ -21,9 +21,11 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
   const active: DrawMethod = method === "region" && !s.region ? "direct" : s.region ? "region" : method;
   const targets = panel ? [panel] : (sequence ? sequence.panels : s.chapter.doc?.sequences.flatMap(q => q.panels) ?? []).filter(p => !p.assetId && !p.takeId && !p.locked && p.brief.trim());
   const jobs = panel ? s.drawing.jobs.filter(j => j.panelId === panel.id) : [], latest = jobs[0], takes = panel ? s.drawing.takes.filter(t => t.panelId === panel.id) : [];
-  const parent = takes.find(t => t.id === panel?.takeId) ?? null, blocked = useRefs.map(id => refs.find(r => r.id === id)).filter(r => r && !s.assets.find(a => a.id === r.assetId)?.mayShare);
+  const parent = takes.find(t => t.id === panel?.takeId) ?? null, reworks = active === "refine" || active === "region";
+  // Everything that would leave this computer: chosen references, and the picture being reworked.
+  const blocked = [...new Set([...useRefs.flatMap(id => refs.find(r => r.id === id)?.assetId ?? []), ...(reworks && parent?.assetId ? [parent.assetId] : [])])].filter(id => !s.assets.find(a => a.id === id)?.mayShare);
   const request = (p: Panel): DrawRequest => ({ method: active, brief: p.brief, count: panel ? count : 1, referenceIds: useRefs.flatMap(id => refs.find(r => r.id === id)?.assetId ?? []), cardIds: useFacts, region: active === "region" ? s.region : null,
-    parentTakeId: active === "refine" || active === "region" ? parent?.id ?? null : null, width: p.w, height: p.h });
+    parentTakeId: reworks ? parent?.id ?? null : null, width: p.w, height: p.h });
 
   const asked = JSON.stringify(targets.map(request));
   useEffect(() => {
@@ -48,7 +50,7 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
     onPreview(null); void api("PATCH", `${s.path}/takes/${t.id}`, { status: approve ? "accepted" : "new" }).then(s.refreshDrawing, () => {});
   };
   const flip = (list: string[], id: string) => list.includes(id) ? list.filter(x => x !== id) : [...list, id];
-  const busy = sending || jobs.some(j => !ended(j)), needsParent = (active === "refine" || active === "region") && !parent;
+  const busy = sending || jobs.some(j => !ended(j)), needsParent = reworks && !parent;
 
   return <div className="inspect thin">
     {provider.placeholder && <p className="notice quiet">No image service is connected yet. Drawing returns plain grey blocks so you can plan the page.</p>}
@@ -69,7 +71,7 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={assetUrl(r.assetId)} alt="" /></button></li>)}</ul>}
       {facts.map(c => <label key={c.id} className="check"><input type="checkbox" checked={useFacts.includes(c.id)} onChange={() => setFacts(flip(useFacts, c.id))} /><span>{c.title}<span className="c3 t12"> {KIND[c.kind].name}</span></span></label>)}</details>}
-    {!provider.placeholder && blocked.length > 0 && <div className="notice">{blocked.length} chosen {blocked.length === 1 ? "picture is" : "pictures are"} private. <button className="btn sm" onClick={() => void s.act(async () => { for (const r of blocked) await api("PATCH", `${s.path}/assets/${r!.assetId}`, { mayShare: true }); })}>Allow sending to {provider.name}</button></div>}
+    {!provider.placeholder && blocked.length > 0 && <div className="notice">{blocked.length} chosen {blocked.length === 1 ? "picture is" : "pictures are"} private. <button className="btn sm" onClick={() => void s.act(async () => { for (const id of blocked) await api("PATCH", `${s.path}/assets/${id}`, { mayShare: true }); })}>Allow sending to {provider.name}</button></div>}
     {provider.paid && <label className="check"><input type="checkbox" checked={agreed} disabled={ceiling === null} onChange={e => setAgreed(e.target.checked)} /><span>{ceiling === null ? "The cost can’t be estimated, so this can’t be sent." : `Send to ${provider.name}. Costs up to ${usd(ceiling)}.`}</span></label>}
     {error && <p role="alert" className="bad-text">{error}</p>}
     {needsParent && <p className="c2 t12">Choose a take to work from first.</p>}

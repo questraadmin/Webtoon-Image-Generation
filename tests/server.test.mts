@@ -252,6 +252,23 @@ test("a paid service cannot spend past the limits", async t => {
   run("DELETE FROM jobs WHERE projectId=?", id);
 });
 
+test("a generated picture is reworked only after the creator allows sending it", async t => {
+  t.after(() => { setProvider(null); for (const k of ["ENABLE_LIVE_AI", "MAX_REQUEST_USD", "MAX_DAILY_USD", "MAX_MONTHLY_USD", "MAX_TRIAL_USD"]) delete process.env[k]; });
+  const sent: boolean[] = [];
+  setProvider({ info: { id: "fake", name: "Fake paid", model: "f1", paid: true, placeholder: false, methods: ["direct", "refine"], maxCount: 2 },
+    ceiling: () => 1000, draw: async input => { sent.push(!!input.parent && (await input.parent.bytes()).length > 0); return { cost: 500, drawn: [{ image: png(8, 8), tone: 0 }] }; } });
+  Object.assign(process.env, { ENABLE_LIVE_AI: "true", MAX_REQUEST_USD: "1", MAX_DAILY_USD: "1", MAX_MONTHLY_USD: "1", MAX_TRIAL_USD: "1" });
+  const { p, draw, drawing } = await setup();
+  await draw({ count: 1 }); await queueIdle();
+  const take = (await drawing()).takes[0];
+  // What the service returned stays on this computer until the creator says otherwise, like any other picture.
+  assert.equal((await draw({ method: "refine", count: 1, parentTakeId: take.id })).data.code, "private");
+  assert.equal((await api("PATCH", `${p}/assets/${take.assetId}`, { mayShare: true })).status, 200);
+  assert.equal((await draw({ method: "refine", count: 1, parentTakeId: take.id })).status, 200);
+  await queueIdle();
+  assert.deepEqual(sent, [false, true]);
+});
+
 test("queued drawing rechecks permission, selected canon, live mode, and its quote", async t => {
   const { p, id, draw, drawing } = await setup();
   let calls = 0, ceiling = 20_000, release = () => {};
