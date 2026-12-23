@@ -58,7 +58,7 @@ export const pickFiles = (many: boolean) => new Promise<File[]>(done => {
   input.oncancel = () => done([]);
   input.click();
 });
-export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return <div className="seg" role="group" aria-label={label}>{options.map(([v, name]) =>
     <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}</div>;
 }

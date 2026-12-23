@@ -21,6 +21,10 @@ npm start
 
 Next time, open a command window in the folder, run `npm start`, then open the same address. These steps were tested on Linux, not yet on Windows or Mac.
 
+## Start without AI
+
+Choose **Blank project** to open a blank Workshop chapter. Start with **Write a scene** to preview panels and lettering from your own words, or **Sketch a picture** to draw a rough with a mouse, pen, or touch. You can also import your own artwork or add a blank picture. The source text is kept as a scene in Story Map when you add it to the chapter. The sketch is saved as artwork, with lettering editable separately in the Workshop.
+
 ## Connect a conversation model
 
 Nothing is sent and nothing can be charged until every step here is done.
