@@ -415,3 +415,8 @@ body{background:radial-gradient(900px 520px at 8% -12%,rgba(255,122,47,.22),tran
 .recent .row.latest:hover{border-color:rgba(255,122,47,.55)}.recent .row.latest .swatch{width:36px;height:36px;border-radius:var(--radius-sm)}
 .latest-text{display:flex;flex-direction:column;min-width:0;flex:1;line-height:17px}.latest-text strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .latest-text .t12{font-size:11px;white-space:nowrap}.recent .row.latest>.ti{color:var(--ember-soft);flex:none}
+/* Board chrome is quieter than the story: 13px labels, shorter bars. */
+.board-ui.float .btn{height:28px;font-size:13px;padding:0 9px;gap:5px}.board-ui.float .btn .ti{font-size:15px}.board-ui.float{padding:3px}
+.nudge{padding:7px 10px 7px 12px;gap:8px 10px;border-radius:var(--radius-md)}.nudge p{font-size:13px;line-height:18px}.nudge>.ti{font-size:16px}
+.log>p.c2:first-child{font-size:13px;line-height:19px;color:var(--ink-3)}
+@media(pointer:coarse){.board-ui.float .btn{height:44px}}
