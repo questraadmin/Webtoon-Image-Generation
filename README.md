@@ -1,6 +1,8 @@
 # Manga Studio
 
-A private studio for making original full-colour, vertical-scroll stories. It runs on your own computer. Drawing returns plain grey blocks until an image service is chosen. The creative partner starts as an offline helper that follows fixed rules, and can use GPT-6 Luna or GLM-5.3-Flash once you add a key and spending limits.
+A private studio for making original full-colour, vertical-scroll stories. It runs on your own computer. Every AI part is simulated today: the partner answers from prepared stories, and pictures are drawn by code on this computer. The screens say so. Nothing is sent and nothing costs money. The partner can use GPT-6 Luna or GLM-5.3-Flash once you add a key and spending limits.
+
+What works, what doesn’t and what needs a decision: [MVP skeleton handover](docs/06_MVP_Skeleton_Handover.md).
 
 Product direction: [Vision v2.2](docs/00_Master_Product_Vision_v2.2.md) , [Image Architecture v2.2](docs/04_Image_Generation_Architecture_and_Testing_v2.2.md) and [LLM Strategy v1.0](docs/05_LLM_Architecture_and_Creative_Intelligence_Strategy_v1.0.md). Fonts, icons and research: [public sources](docs/PUBLIC_SOURCES.md).
 
@@ -46,7 +48,7 @@ Open Usage and diagnostics, then **Compare models**. Add cases by hand or import
 
 Everything is saved in the `runtime` folder. To back up, close the app and copy that folder. When you update to a newer version, move `runtime` and `.env.local` into the new folder. The first time a newer version opens your projects it keeps an untouched copy beside them, named `studio.db.before-v3`.
 
-## Shortcuts in Workshop
+## Shortcuts in Chapter
 
 | Keys | Action |
 |---|---|
@@ -72,6 +74,8 @@ npm run test:e2e     # after npm run build; also needs Python 3
 
 Set `CHROMIUM_PATH` to use an installed browser instead of Playwright's. `node tests/check-network.mjs` (Linux, strace) confirms that the server contacts nothing outside the computer. Use the npm scripts rather than calling Next directly, because they turn off its telemetry.
 
+Every simulated part sits behind an interface in `src/server/engine/ports.ts` or a provider list, so each can be replaced alone. `MANGA_STUDIO_PARTNER=offline` brings back the plain rule-based helper, and `MANGA_STUDIO_PICTURES=blocks` brings back grey blocks.
+
 To add a conversation model, implement `TextProvider` in `src/server/text/types.ts` and list it in `index.ts`. Choosing context, checking answers, limits and records are shared and don’t change. To connect an image service, implement `ImageProvider` in `src/server/providers/types.ts` and register it in `index.ts`. Settings are in `.env.example`. Paid requests need founder approval first.
 
-`web/` packs the same app into one web page for trying it on Claude: run `npm install` and `npm run build` there. The page keeps its data in the browser and has Claude as the partner.
+`web/` packs the same app into one web page for trying it on Claude: run `npm install` and `npm run build` there. The page keeps its data in the browser, and everything is simulated there too. `npx playwright test -c web --trace off`, from the main folder, runs the journey tests against it.

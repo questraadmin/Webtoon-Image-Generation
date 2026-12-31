@@ -36,8 +36,8 @@ async function exercise() {
     await page.goto(origin);
     await page.getByLabel("Your story idea").fill("A lamplighter loses her shadow.");
     await page.getByRole("button", { name: "Start" }).click();
-    await page.getByText("Offline helper").waitFor();
-    await page.getByRole("button", { name: "Workshop" }).click();
+    await page.getByRole("group", { name: "Pick an answer" }).waitFor();
+    await page.getByRole("navigation", { name: "Project", exact: true }).getByRole("button", { name: "Chapter" }).click();
     await page.getByRole("button", { name: "Blank picture" }).click();
     await page.getByRole("tab", { name: "Edit" }).click();
     await page.getByLabel("What it shows").fill("A lamp goes out.");

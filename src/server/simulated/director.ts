@@ -49,13 +49,14 @@ export const simulatedCritic: ArtCritic = {
     if (!recipe) return null;
     const r = JSON.parse(recipe) as Recipe, checks: Review["checks"] = [], add = (id: string, name: string, ok: boolean, good: string, bad: string) => checks.push({ id, name, ok, note: ok ? good : bad });
     const who = r.people[0]?.name;
+    if (request.note && request.note !== request.brief) add("note", "Follows your note", !(r.patch ? r.patch.recipe.lost : r.lost), "Changed what you asked", "The simulated artist didn’t understand that note, so it only tried again. It knows distance, time, weather, place, pose and feeling");
     if (r.people.length || r.creatures.length) add("match", "Looks like the sheet", !r.drift, "Hair, eyes and clothes match", `${who ?? "The character"}’s hair colour has drifted from the sheet`);
     if (r.kind === "scene") {
       add("brief", "Shows what you asked", !r.missing.length, r.people.length ? `${[...r.people, ...r.creatures].map(x => x.name).join(" and ")} ${r.people.length + r.creatures.length > 1 ? "are" : "is"} in it` : "The place is clear", `${r.missing.join(" and ")} isn’t in the picture`);
       const { shot } = r.direction, small = (shot === "wide" || shot === "establishing") && r.people.length > 0 && request.width < 480; add("phone", "Reads on a phone", !small, "The subject is large enough", "The figure is small at phone size. A wider picture or a closer view would help");
       const tight = words > 0 && (shot === "eyes" || shot === "close" && request.height < 520 || r.people.length > 2); add("words", "Room for the words", !tight, words ? "There’s space beside the subject" : "Plenty, if you add some", "A bubble would cover a face. Pull back or make the picture taller");
     }
-    const bad = checks.filter(c => !c.ok); return { checks, summary: bad.length ? bad[0].note + "." : "Nothing to fix.", fix: bad[0]?.id === "match" ? "Match the character sheet" : bad[0]?.id === "phone" ? "Move closer" : bad[0]?.id === "words" ? "Pull back to leave room for words" : bad.length ? `Put ${r.missing[0]} in the picture` : "" };
+    const bad = checks.filter(c => !c.ok); return { checks, summary: bad.length ? bad[0].note + "." : "Nothing to fix.", fix: bad[0]?.id === "match" ? "Match the character sheet" : bad[0]?.id === "phone" ? "Move closer" : bad[0]?.id === "words" ? "Pull back to leave room for words" : "" };
   },
 };
 

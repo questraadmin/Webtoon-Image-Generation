@@ -88,6 +88,11 @@ for (const phone of [false, true]) test.describe(phone ? "on a phone" : "on a co
     await expect(take(2)).toBeVisible({ timeout: 15000 });
     await expect(take(2).getByText("In use")).toBeVisible();
     await expect(take(2).getByText("“move closer”")).toBeVisible();
+    // A note the artist can't follow is admitted, not passed off as done
+    await take(2).getByRole("button", { name: "Change it" }).click();
+    await take(2).getByLabel("What should change").fill("give it more soul"); await take(2).getByLabel("What should change").press("Enter");
+    await expect(take(3).getByText("didn’t understand that note")).toBeVisible({ timeout: 15000 });
+    await take(2).getByRole("button", { name: "Use" }).click();
     await take(1).getByRole("button", { name: "Reject" }).click();
     await expect(take(1).getByText("Rejected")).toBeVisible();
     await take(2).getByRole("button", { name: "Approve" }).click();

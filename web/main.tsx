@@ -81,7 +81,7 @@ function App() {
   const [hash, setHash] = useState(location.hash), [note, setNote] = useState(() => { try { return !localStorage.getItem("note"); } catch { return true; } }), [trouble, setTrouble] = useState("");
   const read = () => { setNote(false); try { localStorage.setItem("note", "1"); } catch { /* shown again next time */ } };
   useEffect(() => { const f = () => { setHash(location.hash); if (location.hash.startsWith("#p-")) read(); }, t = (e: Event) => setTrouble((e as CustomEvent<string>).detail); addEventListener("hashchange", f); addEventListener("studio-trouble", t); return () => { removeEventListener("hashchange", f); removeEventListener("studio-trouble", t); }; }, []);
-  const id = hash.match(/^#p-([0-9a-f-]{36})$/)?.[1], reading = hash.match(/^#read\/([0-9a-f-]{36})(?:\?|$)/)?.[1], home = !id && !reading && hash !== "#usage" && hash !== "#compare";
+  const id = hash.match(/^#p-([0-9a-f-]{36})$/)?.[1], reading = hash.match(/^#read-([0-9a-f-]{36})(?:-|$)/)?.[1], home = !id && !reading && hash !== "#usage" && hash !== "#compare";
   return <>{id ? <Project key={id} id={id} /> : reading ? <ReadPage key={reading} id={reading} /> : hash === "#usage" ? <Usage /> : hash === "#compare" ? <Compare /> : <Home />}
     {trouble ? <div className="g2 web-note" role="alert"><p>{trouble}</p></div> : note && home && <div className="g2 web-note" role="note"><p>Test version. Your work is saved only in this browser. Every answer and picture is simulated, and nothing costs money.</p><button className="btn sm" onClick={read}>Got it</button></div>}</>;
 }

@@ -11,7 +11,7 @@ import { scenery, type Setting } from "./scenery.ts";
 export type Recipe = {
   kind: "scene" | "sheet"; seed: number; look: string | null; palette: string[]; w: number; h: number; setting: Setting; direction: Direction;
   people: { id: string; name: string; v: Values; pose: Pose }[]; creatures: { id: string; name: string; v: Values }[]; object: { name: string; form: string; color: string; glow: string } | null;
-  rough: boolean; drift: boolean; /** Leaves the left side clear for lettering. */ words?: number; slot?: string; missing: string[]; patch?: { region: Region; recipe: Recipe };
+  rough: boolean; drift: boolean; /** Leaves the left side clear for lettering. */ words?: number; slot?: string; missing: string[]; /** The last note asked for something this artist doesn’t know how to change. */ lost?: boolean; patch?: { region: Region; recipe: Recipe };
 };
 type Region = { x: number; y: number; w: number; h: number };
 export type Fact = { id: string; kind: string; title: string; body: string; values: Values };
@@ -50,7 +50,7 @@ export function reviseRecipe(old: Recipe, note: string, seed: number): { recipe:
   set("mood", moodFrom(note), "changed the expression"); set("energy", energyFrom(note), "changed the energy"); set("angle", angleFrom(note), "changed the angle");
   const s = settingFrom(note); if (s && s !== r.setting) { r.setting = s as Setting; understood.push("changed the place"); }
   const pose = poseFrom(note); if (pose && r.people[0]) { r.people = r.people.map((x, i) => i ? x : { ...x, pose }); understood.push("changed the pose"); }
-  if (!understood.length) r.seed = seed;
+  r.lost = !understood.length; if (r.lost) r.seed = seed;
   return { recipe: r, understood };
 }
 
