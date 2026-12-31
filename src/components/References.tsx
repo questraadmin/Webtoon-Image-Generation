@@ -1,25 +1,23 @@
 "use client";
 import { useState } from "react";
 import { REF_ROLES, type Reference, type RefRole } from "../domain/types.ts";
+import { isCast } from "../domain/cast.ts";
 import { api, assetUrl } from "./client.ts";
-import { PartnerSide } from "./Partner.tsx";
 import { KIND, useStudio } from "./studio.ts";
 import { Icon, Menu, Modal, pickFiles, Status } from "./ui.tsx";
 
 const NAME: Record<RefRole, string> = { sheet: "Reference sheet", portrait: "Portrait", expression: "Expression", outfit: "Outfit", environment: "Environment", "art style": "Art style", other: "Other" };
 
+/** Every picture that shows what someone or somewhere looks like, grouped by who it belongs to. */
 export function References() {
-  const s = useStudio(), owners = s.cards.filter(c => ["character", "world", "style"].includes(c.kind));
-  return <div className="split"><main className="gp stage thin" aria-label="References"><div className="refs-in">
-    <header className="refs-head"><div><h2 className="t20 w6">References</h2><p className="c2">Pictures that guide the drawing. Attach them to a character, a place or the art direction, and choose which to use each time you draw. They steer the result; they don’t guarantee a match.</p></div></header>
-    {(["character", "world", "style"] as const).map(kind => <section key={kind} className="ref-group"><header><h2 className="t16 w6">{KIND[kind].many}</h2><button className="btn sm" onClick={() => s.editCard({ kind })}><Icon name="plus" size={14} />{kind === "character" ? "New character" : kind === "world" ? "New place" : "New style note"}</button></header>
+  const s = useStudio(), kinds = ["character", "place", "creature", "object", "world", "style"] as const, owners = s.cards.filter(c => (kinds as readonly string[]).includes(c.kind));
+  return <>{kinds.filter(k => k === "character" || owners.some(c => c.kind === k)).map(kind => <section key={kind} className="ref-group"><header><h3 className="t16 w6 grow">{KIND[kind].many}</h3><button className="btn sm" onClick={() => s.editCard({ kind })}><Icon name="plus" size={14} />New {KIND[kind].name.toLowerCase()}</button></header>
       {owners.filter(c => c.kind === kind).map(c => <article key={c.id} className={"ref-owner" + (s.cardId === c.id ? " on" : "")}>
-        <div className="ref-owner-text"><Status canon={c.status === "canon"} /><h3 className="t14 w6">{c.title}</h3><p className="c2 clamp">{c.body}</p>
-          <div className="bar"><button className="btn sm" aria-label={`Open ${c.title}`} onClick={() => s.editCard(c)}>Open</button><button className="btn sm q" aria-pressed={s.cardId === c.id} onClick={() => s.selectCard(s.cardId === c.id ? null : c.id)}>Ask about this</button></div></div>
-        <RefStrip cardId={c.id} role={kind === "character" ? "sheet" : kind === "world" ? "environment" : "art style"} /></article>)}
+        <div className="ref-owner-text"><Status canon={c.status === "canon"} /><h4 className="t14 w6">{c.title}</h4><p className="c2 clamp">{c.body}</p>
+          <div className="bar"><button className="btn sm" aria-label={`Open ${c.title}`} onClick={() => isCast(c.kind) ? s.build(c.id) : s.editCard(c)}>Open</button><button className="btn sm q" aria-pressed={s.cardId === c.id} onClick={() => s.selectCard(s.cardId === c.id ? null : c.id)}>Ask about this</button></div></div>
+        <RefStrip cardId={c.id} role={kind === "character" ? "sheet" : kind === "place" || kind === "world" ? "environment" : kind === "style" ? "art style" : "other"} /></article>)}
       {!owners.some(c => c.kind === kind) && <p className="c3">None yet.</p>}</section>)}
-    <section className="ref-group"><header><h2 className="t16 w6">Not attached to anything</h2></header><RefStrip cardId={null} /></section>
-  </div></main><PartnerSide /></div>;
+    <section className="ref-group"><header><h3 className="t16 w6">Not attached to anything</h3></header><RefStrip cardId={null} /></section></>;
 }
 
 export function RefStrip({ cardId, role = "other" }: { cardId: string | null; role?: RefRole }) {

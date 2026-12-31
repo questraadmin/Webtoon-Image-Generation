@@ -1,5 +1,6 @@
 "use client";
 import { layoutSequence, letterOrigin, mapLetter, mapPanel, mapSequence, STRIP_WIDTH, type Letter, type LetterKind, type Panel, type Sequence } from "../domain/strip.ts";
+import { api } from "./client.ts";
 import { useStudio } from "./studio.ts";
 import { Icon, Num, Seg } from "./ui.tsx";
 
@@ -26,6 +27,8 @@ export function Inspector({ sequence: q, picked: p, letter: l, onDelete }: { seq
         <label className="field">Effect<select className="inp" value={p.fx} onChange={e => set({ fx: e.target.value as Panel["fx"] })}><option value="none">None</option><option value="speed">Speed lines</option><option value="focus">Focus lines</option><option value="fade-top">Fade from black</option><option value="fade-bottom">Fade to black</option><option value="darken">Darken</option></select></label>
         {p.fx !== "none" && <label className="field">Strength<input type="range" min={0} max={1} step={.05} value={p.fxAmount} onChange={e => set({ fxAmount: Number(e.target.value) }, "fx")} /></label>}
         <div className="grid2"><Num label="Border" min={0} max={40} value={p.border} onChange={border => set({ border }, "border")} /><Num label="Round corners" min={0} max={400} value={p.radius} onChange={radius => set({ radius }, "radius")} /></div></fieldset>
+      {p.takeId && s.drawing.takes.some(t => t.id === p.takeId && t.source === "simulated") && <label className="check"><input type="checkbox" checked={!!p.breakout} disabled={p.locked} onChange={e => { if (!e.target.checked) { set({ breakout: null }); return; }
+        void s.act(() => api<NonNullable<Panel["breakout"]>>("POST", `${s.path}/takes/${p.takeId}/layers`, {})).then(breakout => { if (breakout) set({ breakout }); }); }} /><span>Let the figure step out of the frame<span className="c2 t12">Give the space above it at least 100 so there’s somewhere to go.</span></span></label>}
       <label className="field">Description for screen readers<input className="inp" maxLength={1000} value={p.alt} onChange={e => set({ alt: e.target.value }, "alt")} /></label></div>;
   }
   if (q) {

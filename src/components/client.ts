@@ -19,6 +19,10 @@ export async function upload<T>(projectId: string, file: File): Promise<T> {
   if (!response.ok) throw new ApiError(response.status, `${file.name}: ${data.error ?? "could not be added"}`);
   return data;
 }
+export async function sendPicture(path: string, file: File) {
+  const response = await fetch("/api" + path, { method: "POST", body: file });
+  if (!response.ok) throw new ApiError(response.status, (await response.json().catch(() => ({}))).error ?? "The picture could not be added.");
+}
 export const assetUrl = (id: string) => (globalThis as Host).__studioAsset?.(id) ?? `/api/assets/${id}`;
 export function ago(at: number) {
   const m = Math.floor((Date.now() - at) / 60000);

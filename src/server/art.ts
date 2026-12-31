@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isCast, parseProfile, sayIt, SLOTS, slotTarget } from "../domain/cast.ts";
+import { CAST_KINDS, isCast, parseProfile, sayIt, SLOTS, slotTarget } from "../domain/cast.ts";
 import { parseDirection } from "../domain/direction.ts";
 import { LOOKS } from "../domain/looks.ts";
 import { Invalid, findPanel } from "../domain/strip.ts";
@@ -44,6 +44,14 @@ export async function lookPicture(p: string, id: string) {
   return drawRecipe(recipe);
 }
 
+/** A quick sketch of a set of choices, for the builder. It changes nothing and is never stored. */
+export async function sketchPicture(p: string, query: URLSearchParams) {
+  const kind = oneOf(query.get("kind"), CAST_KINDS), small = query.get("size") === "small", values = parseProfile(kind, { values: JSON.parse(text(query.get("v") ?? "{}", 4000)) }).values, slot = text(query.get("slot") ?? "front", 20), fact = { id: "sketch", kind, title: "Sketch", body: "", values };
+  const [w, h] = kind === "place" ? [900, 620] : query.has("tall") ? [560, 860] : slot === "front" && kind === "character" ? [560, 860] : [560, 560], scale = small ? .42 : 1;
+  const base = sceneRecipe({ brief: "Sketch", facts: [fact], look: project(p).look, w: Math.round(w * scale), h: Math.round(h * scale), seed: 5, direction: kind === "place" ? { shot: "establishing", angle: "level", energy: "still", mood: "calm", time: values.time as "day" ?? "day", weather: values.weather as "clear" ?? "clear" } : null });
+  return drawRecipe(kind === "place" ? base : { ...base, kind: "sheet", slot, missing: [], people: kind === "character" ? [{ id: "sketch", name: "", v: values, pose: "stand" }] : [], creatures: kind === "creature" ? [{ id: "sketch", name: "", v: values }] : [], object: kind === "object" ? { name: "", form: values.form, color: values.color, glow: values.glow } : null });
+}
+
 export const artRoutes: Route[] = [
   ["POST", "/projects/:p/cards/:id/draw", ({ p, id, body }) => {
     const c = castCard(p, id), known = [...SLOTS[c.kind].main, ...SLOTS[c.kind].more], slots = ids(body.slots, 12).map(s => found(known.find(k => k.id === s)));
@@ -76,7 +84,7 @@ export const artRoutes: Route[] = [
   }],
   ["POST", "/projects/:p/advice", async ({ p, body }) => {
     const f = found(findPanel(stripOf(p, text(body.chapterId, 64)), text(body.panelId, 64)) ?? undefined), { memory, director, retriever } = engine();
-    return director.advise({ brief: f.panel.brief, panel: f.panel, before: f.sequence.panels[f.index - 1] ?? null, facts: memory.recall(p, { text: f.panel.brief, sceneId: f.sequence.sceneId }), look: project(p).look, find: retriever.find });
+    return director.advise({ brief: f.panel.brief, panel: f.panel, before: f.sequence.panels[f.index - 1] ?? null, earlier: f.sequence.panels.slice(0, f.index).reverse().map(x => x.brief), facts: memory.recall(p, { text: f.panel.brief, sceneId: f.sequence.sceneId }), look: project(p).look, find: retriever.find });
   }],
   ["POST", "/projects/:p/chapters/:id/notes", ({ p, id }) => engine().director.reviewChapter({ strip: stripOf(p, id) })],
   /** Who and where this picture is about, chosen by the story memory. */

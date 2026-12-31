@@ -16,6 +16,10 @@ export type DrawInput = DrawRequest & {
   /** Approved story facts the creator chose to include. */
   facts: { id: string; kind: string; title: string; body: string; values: Record<string, string> }[];
   look: LookChoice;
+  /** What the pictures before this one in the scene show, nearest first. Only for artists that run on this computer. */
+  earlier: string[];
+  /** How many bubbles and captions sit on it, so that room can be left for them. */
+  words: number;
   /** Different for every request, the same if one is looked at again. */
   nonce: string;
 };

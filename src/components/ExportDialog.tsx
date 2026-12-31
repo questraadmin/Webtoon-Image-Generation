@@ -22,7 +22,7 @@ export function ExportDialog({ sequenceId, onClose }: { sequenceId: string | nul
     setError(""); stop.current = false;
     try {
       await loadFonts();
-      const ids = [...new Set(panels.flatMap(p => p.assetId ?? []))], images = new Map<string, HTMLImageElement>();
+      const ids = [...new Set(panels.flatMap(p => [p.assetId, p.breakout?.backId, p.breakout?.frontId].filter(x => !!x) as string[]))], images = new Map<string, HTMLImageElement>();
       for (const [i, id] of ids.entries()) { setStatus(`Reading pictures, ${i + 1} of ${ids.length}`); images.set(id, await load(id)); }
       const files: { name: string; bytes: Uint8Array<ArrayBuffer> }[] = [], canvas = document.createElement("canvas");
       for (const [i, part] of slices.entries()) {
@@ -39,7 +39,7 @@ export function ExportDialog({ sequenceId, onClose }: { sequenceId: string | nul
         files.push({ name: `${String(i + 1).padStart(3, "0")}.${type === "png" ? "png" : "jpg"}`, bytes: new Uint8Array(await blob.arrayBuffer()) });
       }
       const chapter = s.chapters.find(c => c.id === s.chapter.id)?.title ?? "Chapter", title = scope === "chapter" ? chapter : strip.sequences[0].title;
-      files.push({ name: "contents.json", bytes: new TextEncoder().encode(JSON.stringify({ project: s.project.title, chapter, part: scope === "chapter" ? null : title, exported: new Date().toISOString(), width: Number(width), placeholders: grey, unapproved,
+      files.push({ name: "contents.json", bytes: new TextEncoder().encode(JSON.stringify({ project: s.project.title, chapter, part: scope === "chapter" ? null : title, exported: new Date().toISOString(), width: Number(width), placeholders: grey, simulated: panels.filter(p => s.assets.find(a => a.id === p.assetId)?.source === "simulated").length, unapproved,
         images: slices.map((x, i) => ({ file: files[i].name, top: Math.round(x.y * k), height: Math.round((x.y + x.h) * k) - Math.round(x.y * k) })) }, null, 2)) });
       await saveFile(zip(files), `${`${s.project.title} ${title}`.replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 100) || "export"}.zip`);
       setStatus(`Exported ${slices.length} ${slices.length === 1 ? "image" : "images"}. Your project is unchanged.`);

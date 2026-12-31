@@ -45,7 +45,7 @@ function ask(input: PartnerInput, step: Step): { text: string; choices: Choice[]
 const heard = (step: Step, name: string) => ({ lead: `${name} is on the board.`, foe: `${name}. That will hurt nicely.`, place: `${name} it is.`, look: `${name}. Good eye.`, scene: `“${name}” is a strong way in.`, layout: "", open: "" })[step];
 
 export const simulatedPartner: Partner = {
-  info: { id: "simulated", name: "Practice partner", offline: true, simulated: true },
+  info: { id: "simulated", name: "Simulated partner", offline: true, simulated: true },
   async reply(input: PartnerInput): Promise<PartnerReply> {
     const { message, cards, pick } = input, step = where(input), say = (text: string, more: Partial<PartnerReply> = {}): PartnerReply => ({ text, proposals: [], ...more });
     /** Answer, then ask the next thing, at most one question at a time. */
@@ -91,7 +91,7 @@ export const simulatedPartner: Partner = {
     if (kind) { const title = message.match(/\b(?:called|named)\s+([\p{Lu}][\p{L}'’-]*(?:\s+[\p{Lu}][\p{L}'’-]*){0,2})/u)?.[1] ?? shortTitle(message.replace(/^(please\s+)?(add|create|make|give me)\s+(an?|the)?\s*/i, ""), 5);
       const p: Proposal = { id: uid(), state: "open", type: "card", kind, title: title.replace(/^./, c => c.toUpperCase()), body: message }; return say("I wrote that up in your words. Keep it if it’s right.", { proposals: [p] }); }
     const q = ask(input, step);
-    return say(`I’m a practice partner with prepared answers, so I can’t follow that one. A real one will.\n\n${q.text}`, { choices: q.choices, ask: step });
+    return say(`I’m simulated, with prepared answers, so I can’t follow that one. A real one will.\n\n${q.text}`, { choices: q.choices, ask: step });
   },
 };
 

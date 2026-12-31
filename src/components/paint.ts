@@ -1,4 +1,4 @@
-import { cropRect, letterOrigin, TONES, type FxKind, type Letter, type Panel, type Sequence, type SequenceLayout } from "../domain/strip.ts";
+import { cropRect, LIFT, letterOrigin, TONES, type FxKind, type Letter, type Panel, type Sequence, type SequenceLayout } from "../domain/strip.ts";
 
 // Lettering and effects are painted by the same code in the editor, the reader
 // and the export, so what you arrange is what comes out.
@@ -86,7 +86,7 @@ export function paintFx(ctx: Ctx, w: number, h: number, kind: FxKind, amount: nu
   }
   ctx.restore();
 }
-export function paintPanel(ctx: Ctx, p: Panel, image: HTMLImageElement | null) {
+export function paintPanel(ctx: Ctx, p: Panel, image: HTMLImageElement | null, front: HTMLImageElement | null = null) {
   ctx.save();
   const frame = new Path2D(); frame.roundRect(0, 0, p.w, p.h, p.radius);
   ctx.save(); ctx.clip(frame);
@@ -95,10 +95,16 @@ export function paintPanel(ctx: Ctx, p: Panel, image: HTMLImageElement | null) {
   paintFx(ctx, p.w, p.h, p.fx, p.fxAmount);
   if (p.border) { ctx.lineWidth = p.border * 2; ctx.strokeStyle = "#111113"; ctx.stroke(frame); }
   ctx.restore(); ctx.restore();
+  if (front && image) {
+    // Same placement as on screen: the figure lines up with its background and may rise above the frame.
+    const k = Math.max(p.w / image.naturalWidth, p.h / image.naturalHeight) * p.crop.zoom, w = image.naturalWidth * k, h = image.naturalHeight * k;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, -p.h * .6, p.w, p.h * 1.6); ctx.clip();
+    ctx.drawImage(front, (p.w - w) * p.crop.x, (p.h - h) * p.crop.y - h * LIFT, w, h * (1 + LIFT)); ctx.restore();
+  }
 }
 export function paintSequence(ctx: Ctx, seq: Sequence, layout: SequenceLayout, width: number, images: Map<string, HTMLImageElement>) {
   ctx.save(); ctx.translate(0, layout.y); ctx.beginPath(); ctx.rect(0, 0, width, layout.h); ctx.fillStyle = seq.background; ctx.fill();
-  for (const p of seq.panels) { const b = layout.panels[p.id]; ctx.save(); ctx.translate(b.x, b.y); paintPanel(ctx, p, p.assetId ? images.get(p.assetId) ?? null : null); ctx.restore(); }
+  for (const p of seq.panels) { const b = layout.panels[p.id]; ctx.save(); ctx.translate(b.x, b.y); const front = p.breakout && images.get(p.breakout.frontId); paintPanel(ctx, p, (front && images.get(p.breakout!.backId)) || (p.assetId ? images.get(p.assetId) ?? null : null), front ?? null); ctx.restore(); }
   ctx.restore();
 }
 export function paintLetters(ctx: Ctx, seq: Sequence, layout: SequenceLayout) {

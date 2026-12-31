@@ -94,10 +94,15 @@ export function guessProfile(kind: CastKind, title: string, body: string): Profi
   return { form: word(OBJECT[0].fields[0].options!) ?? "jar", color: pick(CLOTH, 6), glow: /\bglow|magic|spark/i.test(said) ? "strong" : "soft" };
 }
 const find = (table: [string, RegExp][]) => (text: string) => table.find(([, test]) => test.test(text))?.[0];
-export const settingFrom = find([["rooftops", /\b(roof\w*|skyline|chimney)\b/i], ["bakery", /\b(bak(ery|er|ers|ing)|oven|kitchen|bread|caf[eé])\b/i], ["school", /\b(school|class(room)?|desk|homework)\b/i], ["forest", /\b(forest|woods?|trees?|grove|jungle)\b/i],
+/** Where and when a picture happens: its own words first, then the pictures before it in the scene, then the place it’s linked to. */
+export function staging(brief: string, earlier: string[], place?: Record<string, string>) {
+  const texts = [brief, ...earlier], from = (read: (t: string) => string | undefined) => { for (const t of texts) { const v = read(t); if (v) return v; } }, setting = from(settingFrom) ?? place?.setting ?? "street", outside = !["room", "bakery", "school", "station"].includes(setting);
+  return { setting, time: from(timeFrom) ?? place?.time ?? "day", weather: from(weatherFrom) ?? (outside && place && (place.setting === setting || ["street", "rooftops"].includes(setting) && ["street", "rooftops"].includes(place.setting)) ? place.weather : undefined) ?? "clear" };
+}
+export const settingFrom = find([["rooftops", /\b(roof\w*|skyline|chimney|tiles)\b/i], ["bakery", /\b(bak(ery|er|ers|ing)|oven|kitchen|bread|caf[eé])\b/i], ["school", /\b(school|class(room)?|desk|homework)\b/i], ["forest", /\b(forest|woods?|trees?|grove|jungle)\b/i],
   ["harbour", /\b(harbou?r|sea|ocean|boats?|dock|beach|ship|lighthouse|island|pier)\b/i], ["shrine", /\b(shrine|temple|gate|torii|altar)\b/i], ["mountains", /\b(mountains?|cliff|valley|hills?|snowfield)\b/i],
   ["station", /\b(space|station|spaceship|orbit|planet|airlock|cockpit)\b/i], ["room", /\b(room|workshop|shop|house|home|bedroom|office|study|library|clocks?|door|desk|attic)\b/i], ["street", /\b(street|alley|market|city|town|road|lane|lanterns?|row|square)\b/i]]);
-export const timeFrom = find([["night", /\b(night|midnight|moon\w*|stars?|dark(ness)?)\b/i], ["sunset", /\b(sunset|dusk|evening|golden)\b/i], ["morning", /\b(morning|dawn|sunrise)\b/i], ["day", /\b(noon|afternoon|daylight|sunny|bright)\b/i]]);
+export const timeFrom = find([["night", /\b(night|midnight|moon\w*|stars|dark(ness)?|asleep|sleeping)\b/i], ["sunset", /\b(sunset|dusk|evening|golden)\b/i], ["morning", /\b(morning|dawn|sunrise)\b/i], ["day", /\b(noon|afternoon|daylight|sunny|bright|by day)\b/i]]);
 export const weatherFrom = find([["rain", /\b(rain\w*|storm\w*|wet|drizzle|downpour)\b/i], ["snow", /\b(snow\w*|blizzard|frost)\b/i], ["mist", /\b(mist\w*|fog\w*|haze|smoke|steam)\b/i], ["clear", /\b(clear|sunny)\b/i]]);
 
 const nameOf = (kind: CastKind, field: string, value: string) => GROUPS[kind].flatMap(g => g.fields).find(f => f.id === field)?.options?.find(o => o.id === value)?.name.toLowerCase() ?? value;

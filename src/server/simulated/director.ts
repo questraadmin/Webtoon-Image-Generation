@@ -1,4 +1,4 @@
-import { settingFrom, timeFrom, weatherFrom } from "../../domain/cast.ts";
+import { staging } from "../../domain/cast.ts";
 import { angleFrom, energyFrom, moodFrom, shotFrom, type Direction, type Note, type Review, type Shot } from "../../domain/direction.ts";
 import type { Category } from "../../domain/library.ts";
 import { LOOKS } from "../../domain/looks.ts";
@@ -15,8 +15,8 @@ const POSE: Record<Direction["energy"], string> = { still: "Weight settled, smal
 const FRAME: Record<Shot, string> = { establishing: "Place first, figure small. Leave the sky open for narration", wide: "Whole body in frame, with space in the direction they’re moving", medium: "Head in the top third, hands visible, room beside them for words", close: "Eyes on the upper third, nothing competing behind", eyes: "A thin strip. Nothing but the eyes", detail: "One object, plain background" };
 export const simulatedDirector: VisualDirector = {
   info: { id: "rules-director", name: "Visual Director", simulated: true, does: "Suggests framing, light and pacing" },
-  async advise({ brief, before, facts, find }) {
-    const place = facts.find(f => f.kind === "place" && new RegExp(f.title.split(" ").at(-1)!.replace(/\W/g, "."), "i").test(brief)) ?? facts.find(f => f.kind === "place"), reasons: string[] = [], setting = settingFrom(brief), here = !setting || place?.values.setting === setting ? place?.values : undefined;
+  async advise({ brief, before, earlier, facts, find }) {
+    const place = facts.find(f => f.kind === "place" && new RegExp(f.title.split(" ").at(-1)!.replace(/\W/g, "."), "i").test(brief)) ?? facts.find(f => f.kind === "place"), reasons: string[] = [], at = staging(brief, earlier, place?.values);
     const energy = energyFrom(brief) ?? "still", mood = moodFrom(brief) ?? "calm";
     let shot = shotFrom(brief) ?? (energy !== "still" ? "wide" : mood !== "calm" ? "close" : "medium");
     const last = before?.direction?.shot ?? (before ? shotFrom(before.brief) ?? "medium" : null);
@@ -24,7 +24,7 @@ export const simulatedDirector: VisualDirector = {
     else if (last === shot && ["medium", "close", "wide"].includes(shot)) { shot = shot === "medium" ? "close" : shot === "close" ? "medium" : "medium"; reasons.push("The picture above is framed the same way, so this one changes"); }
     else reasons.push({ establishing: "The words are about the place", wide: "The words are about what the body does", medium: "Two things matter here, the face and the hands", close: "The words are about a feeling", eyes: "Only the eyes matter here", detail: "The object is the point" }[shot]);
     const angle = angleFrom(brief) ?? (energy === "moving" ? "tilted" : "level"); if (angle === "tilted" && energy === "moving") reasons.push("a tilt adds unease"); if (angle === "low") reasons.push("seen from below, they loom");
-    const direction: Direction = { shot, angle, energy, mood, time: (timeFrom(brief) ?? here?.time ?? "day") as Direction["time"], weather: (weatherFrom(brief) ?? here?.weather ?? "clear") as Direction["weather"] };
+    const direction: Direction = { shot, angle, energy, mood, time: at.time as Direction["time"], weather: at.weather as Direction["weather"] };
     const prefer: Category[] = shot === "close" || shot === "eyes" ? ["expression", "light"] : energy === "impact" ? ["combat", "camera"] : energy === "moving" ? ["pose", "camera"] : shot === "establishing" ? ["light", "composition"] : shot === "detail" ? ["material", "composition"] : ["composition", "character"];
     const hits = await find({ text: `${brief} ${shot} ${energy} ${mood} ${direction.time} ${direction.weather}`, prefer, limit: 3 });
     const why = reasons.join(", and "); return { direction, why: why[0].toUpperCase() + why.slice(1) + ".", lighting: LIGHT[direction.time] + (direction.weather === "rain" ? ". Wet ground doubles every light" : ""), composition: FRAME[shot], pose: POSE[energy],

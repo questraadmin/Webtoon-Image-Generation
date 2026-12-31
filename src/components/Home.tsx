@@ -8,12 +8,13 @@ import { ago, api, assetUrl, upload } from "./client.ts";
 import { Commit, Icon, Menu, Modal, pickFiles, useToast } from "./ui.tsx";
 
 type Entry = Project & { chapterCount: number; chapterTitle: string | null; cover: Cover };
+const SPARKS = ["Two rival bakers share one oven", "A thief who only steals bad memories", "A radio operator hears her own voice, one second early", "The shrine cleaner sweeps up a god", "A postman delivers letters nobody has written yet"];
 const WHERE = { map: "Story", cast: "Cast", refs: "Look", workshop: "Chapter", read: "Read" };
 
 export function Home() {
   const router = useRouter(), toast = useToast(), box = useRef<HTMLTextAreaElement>(null);
   const [data, setData] = useState<{ projects: Entry[]; provider: ProviderInfo } | null>(null);
-  const [error, setError] = useState(""), [idea, setIdea] = useState(""), [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState(""), [idea, setIdea] = useState(""), [files, setFiles] = useState<File[]>([]), [spark, setSpark] = useState(0);
   const [busy, setBusy] = useState(false), [shelf, setShelf] = useState<ProjectStatus>("active"), [find, setFind] = useState("");
   const [deleting, setDeleting] = useState<Entry | null>(null), [typed, setTyped] = useState(""), [renaming, setRenaming] = useState("");
   const load = useCallback(() => api<{ projects: Entry[]; provider: ProviderInfo }>("GET", "/home").then(d => { setData(d); setError(""); }, e => setError(e.message)), []);
@@ -65,15 +66,16 @@ export function Home() {
     </aside>
     <main className="gp stage thin">
       {shelf === "active" && <section className={"hero" + (projects.length ? "" : " first")}>
-        <h1 className="t28 w6">What story are we making?</h1>
+        <h1 className="t28 w6">What’s the story?</h1>
         <p className="c2">Start with a sentence, a scene or a picture. Nothing else is needed yet.</p>
         <form className="g3 prompt" onSubmit={e => { e.preventDefault(); if (can) void start(); }}>
-          <textarea ref={box} aria-label="Your story idea" rows={3} maxLength={20000} value={idea} placeholder="Describe your idea" onChange={e => setIdea(e.target.value)}
+          <textarea ref={box} aria-label="Your story idea" rows={3} maxLength={20000} value={idea} placeholder={SPARKS[spark % SPARKS.length]} onChange={e => setIdea(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) void start(); } }} />
           {files.length > 0 && <ul className="chips">{files.map((f, i) => <li key={i} className="chip g1"><Icon name="photo" size={14} />{f.name}
             <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter(x => x !== f))}><Icon name="x" size={12} /></button></li>)}</ul>}
           <div className="bar"><button type="button" className="btn sm" onClick={async () => { const more = await pickFiles(true); setFiles(x => [...x, ...more]); }}><Icon name="photo" />Add references</button>
-            <span className="grow" /><button className="btn p" disabled={!can || busy}>{busy ? "Starting…" : "Start"}</button></div>
+            <button type="button" className="btn sm" aria-label="Surprise me with an idea" title="Surprise me" onClick={() => { setIdea(SPARKS[(spark + 1) % SPARKS.length]); setSpark(spark + 1); box.current?.focus(); }}><Icon name="dice-3" /></button>
+            <span className="grow" /><button className="btn ai" disabled={!can || busy}><Icon name="sparkles" />{busy ? "Starting…" : "Start"}</button></div>
         </form>
         <div className="bar mid"><button className="btn" disabled={busy} onClick={() => begin(async () => (await api<{ id: string }>("POST", "/projects", {})).id)}><Icon name="plus" />Blank project</button>
           <button className="btn" disabled={busy} onClick={importStrip}><Icon name="upload" />Import artwork</button></div>

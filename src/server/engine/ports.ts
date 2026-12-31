@@ -18,7 +18,7 @@ export interface StoryMemory { info: EnginePart; recall(projectId: string, about
 /** The Intelligent Visual Director. Suggests staging and pacing, never applies them. */
 export interface VisualDirector {
   info: EnginePart;
-  advise(input: { brief: string; panel: Panel; before: Panel | null; facts: Fact[]; look: LookChoice; find: ReferenceRetriever["find"] }): Promise<Advice>;
+  advise(input: { brief: string; panel: Panel; before: Panel | null; /** The scene so far, nearest first. */ earlier: string[]; facts: Fact[]; look: LookChoice; find: ReferenceRetriever["find"] }): Promise<Advice>;
   reviewChapter(input: { strip: Strip }): Promise<Note[]>;
 }
 export interface ReferenceRetriever { info: EnginePart; find(input: { text: string; prefer: Category[]; limit: number }): Promise<{ entry: LibraryEntry; why: string }[]> }

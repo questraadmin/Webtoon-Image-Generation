@@ -15,7 +15,7 @@ export function ChoosePartner({ onClose }: { onClose: () => void }) {
     setBusy(false);
     if (done) { onClose(); s.toast(`${pick.name} will answer in this project.`); }
   }
-  const revoke = () => void s.act(() => api("PATCH", s.path, { partnerId: "offline", allow: false, revoke: pick.id })).then(() => { setId("offline"); s.toast(`${pick.company} can no longer read this project.`); });
+  const revoke = () => void s.act(() => api("PATCH", s.path, { partnerId: "simulated", allow: false, revoke: pick.id })).then(() => { setId("simulated"); s.toast(`${pick.company} can no longer read this project.`); });
   return <Modal title="Who answers in this project" onClose={onClose}>
     <fieldset><legend className="sr">Partner</legend><div className="choices">{s.partners.map(p => <label key={p.id} className="choice"><input type="radio" name="partner" checked={p.id === pick.id} onChange={() => setId(p.id)} />
       <span className="grow"><strong>{p.name}</strong><span className="c2 t12">{p.offline ? "Simple rules on this computer. Free, and nothing is sent." : p.paid ? `${p.company}. Paid for each message.` : p.terms}</span></span>

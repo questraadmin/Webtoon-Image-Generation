@@ -7,7 +7,7 @@ import { shortTitle } from "../domain/plan.ts";
 import { emptyStrip, layoutStrip, Invalid, parseStrip, stripAssetIds, type Strip } from "../domain/strip.ts";
 import { CARD_KINDS, REF_ROLES, VIEWS, type Card, type Choice, type Cover, type ContextItem, type Link, type Message, type MessageMeta, type Project,
   type Proposal, type Reference, type Snapshot } from "../domain/types.ts";
-import { artRoutes, drawRequest, lookPicture } from "./art.ts";
+import { artRoutes, drawRequest, lookPicture, sketchPicture } from "./art.ts";
 import { deleteFiles, listAssets, readAsset, saveAsset } from "./assets.ts";
 import { all, one, run, runtime, transaction } from "./db.ts";
 import { engineParts } from "./engine/index.ts";
@@ -233,7 +233,7 @@ const routes: Route[] = [
       (SELECT title FROM chapters c WHERE c.id=p.chapterId) chapterTitle FROM projects p ORDER BY updatedAt DESC`).map(toProject).map(x => ({ ...x, cover: cover(x) })) })],
   ["POST", "/projects", async ({ body }) => {
     const idea = text(body.idea ?? "", 20000, "The idea").trim(), id = randomUUID();
-    const name = text(body.title ?? "", 200).trim() || shortTitle(idea, 6) || "Untitled story";
+    const name = text(body.title ?? "", 200).trim() || shortTitle(idea, 8) || "Untitled story";
     transaction(() => {
       run("INSERT INTO projects(id,title,createdAt,updatedAt,partnerId) VALUES(?,?,?,?,?)", id, name, now(), now(), defaultPartner());
       run("UPDATE projects SET chapterId=? WHERE id=?", addChapter(id, "Chapter 1"), id);
@@ -435,6 +435,7 @@ export async function handle(request: Request): Promise<Response> {
     const picture = (type: string, bytes: Buffer, cache: string) => new Response(new Uint8Array(bytes), { headers: { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cache, "content-security-policy": "default-src 'none'; sandbox" } });
     if (request.method === "GET" && parts[0] === "library" && parts[2] === "picture" && parts.length === 3) { const { mime, bytes } = await libraryPicture(parts[1]); return picture(mime, bytes, "no-cache"); }
     if (request.method === "POST" && parts[0] === "library" && parts[2] === "picture" && parts.length === 3) return Response.json(await savePicture(parts[1], await limited(request, MAX_BYTES)));
+    if (request.method === "GET" && parts[0] === "projects" && parts[2] === "sketch" && parts.length === 3) { project(parts[1]); return picture("image/webp", await sketchPicture(parts[1], new URL(request.url).searchParams), "private, max-age=600"); }
     if (request.method === "GET" && parts[0] === "projects" && parts[2] === "looks" && parts.length === 4) { project(parts[1]); return picture("image/webp", await lookPicture(parts[1], parts[3]), "private, max-age=60"); }
     if (request.method === "POST" && parts[0] === "projects" && parts[2] === "assets" && parts.length === 3) {
       project(parts[1]);

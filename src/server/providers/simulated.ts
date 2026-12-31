@@ -8,7 +8,7 @@ import { takeOutcome } from "./rehearsal.ts";
 const delay = () => Number(process.env.PLACEHOLDER_DELAY_MS ?? 1200);
 /** Original pictures computed on this computer from the story's own choices. No model, no network, no cost. */
 export const simulatedArtist: ImageProvider = {
-  info: { id: "simulated", name: "Practice artist", model: "none", paid: false, placeholder: true, simulated: true, methods: ["direct", "rough", "refine", "region"], maxCount: 4 },
+  info: { id: "simulated", name: "Simulated artist", model: "none", paid: false, placeholder: true, simulated: true, methods: ["direct", "rough", "refine", "region"], maxCount: 4 },
   ceiling: () => 0,
   async draw(input, signal) {
     const result = takeOutcome();
@@ -41,8 +41,8 @@ async function plan(input: DrawInput, i: number): Promise<{ recipe: Recipe; base
   }
   const old = input.parent?.recipe ? JSON.parse(input.parent.recipe) as Recipe : null;
   // The last of several takes wanders off the sheet on purpose, so that checking and revising can be practised.
-  const fresh = () => sceneRecipe({ brief: input.brief, facts, direction: i ? varied(input.direction, i) : input.direction, look, w: input.width, h: input.height, seed, rough: input.method === "rough", drift: input.method === "direct" && input.count > 1 && i === input.count - 1 });
-  if (input.method === "refine" && old) return { recipe: { ...reviseRecipe({ ...old, w: input.width, h: input.height, look: look.id, palette: look.palette }, input.note, seed).recipe, ...(i ? { seed } : {}) } };
+  const fresh = () => sceneRecipe({ brief: input.brief, facts, direction: i ? varied(input.direction, i) : input.direction, look, w: input.width, h: input.height, seed, rough: input.method === "rough", earlier: input.earlier, words: input.words, drift: input.method === "direct" && input.count > 1 && i === input.count - 1 });
+  if (input.method === "refine" && old) return { recipe: { ...reviseRecipe({ ...old, words: input.words, w: input.width, h: input.height, look: look.id, palette: look.palette }, input.note, seed).recipe, ...(i ? { seed } : {}) } };
   if (input.method === "region" && input.region) {
     if (old) return { recipe: { ...old, patch: { region: input.region, recipe: { ...reviseRecipe(old, input.note || input.brief, seed).recipe, patch: undefined } } } };
     if (input.parent) return { recipe: { ...fresh(), patch: { region: input.region, recipe: fresh() } }, base: { mime: input.parent.mime, bytes: await input.parent.bytes() } };

@@ -1,4 +1,4 @@
-import { settingFrom, timeFrom, weatherFrom } from "../../domain/cast.ts";
+import { settingFrom, staging, timeFrom, weatherFrom } from "../../domain/cast.ts";
 import { angleFrom, energyFrom, moodFrom, shotFrom, type Direction } from "../../domain/direction.ts";
 import { lookById, type LookChoice } from "../../domain/looks.ts";
 import { LIFT } from "../../domain/strip.ts";
@@ -11,7 +11,7 @@ import { scenery, type Setting } from "./scenery.ts";
 export type Recipe = {
   kind: "scene" | "sheet"; seed: number; look: string | null; palette: string[]; w: number; h: number; setting: Setting; direction: Direction;
   people: { id: string; name: string; v: Values; pose: Pose }[]; creatures: { id: string; name: string; v: Values }[]; object: { name: string; form: string; color: string; glow: string } | null;
-  rough: boolean; drift: boolean; slot?: string; missing: string[]; patch?: { region: Region; recipe: Recipe };
+  rough: boolean; drift: boolean; /** Leaves the left side clear for lettering. */ words?: number; slot?: string; missing: string[]; patch?: { region: Region; recipe: Recipe };
 };
 type Region = { x: number; y: number; w: number; h: number };
 export type Fact = { id: string; kind: string; title: string; body: string; values: Values };
@@ -20,7 +20,7 @@ const poseFrom = (t: string): Pose | null => ([["run", /\b(runs?|chases?|dash\w*
 const OBJECTS = /\b(sword|lantern|book|key|jar|radio|letter|clock)s?\b/i, BEASTS = /\b(cat|fox|dog|bird|dragon|slime|ghost|beast|monster)s?\b/i;
 const named = (text: string, title: string) => title.split(/\s+/).filter(w => w.length > 2 && !/^(the|and|old|inspector|captain|doctor|her|his|little)$/i.test(w)).some(w => new RegExp(`\\b${w.replace(/[^\p{L}\p{N}]/gu, ".")}\\b`, "iu").test(text));
 
-export function sceneRecipe(input: { brief: string; facts: Fact[]; direction: Direction | null; look: LookChoice; w: number; h: number; seed: number; rough?: boolean; drift?: boolean }): Recipe {
+export function sceneRecipe(input: { brief: string; facts: Fact[]; direction: Direction | null; look: LookChoice; w: number; h: number; seed: number; rough?: boolean; drift?: boolean; earlier?: string[]; words?: number }): Recipe {
   const { brief, facts } = input, cast = facts.filter(f => f.kind === "character"), beasts = facts.filter(f => f.kind === "creature"), places = facts.filter(f => f.kind === "place"), things = facts.filter(f => f.kind === "object");
   const place = places.find(x => named(brief, x.title)) ?? places[0], shot = input.direction?.shot ?? shotFrom(brief) ?? "medium";
   let people = cast.filter(c => named(brief, c.title));
@@ -31,12 +31,12 @@ export function sceneRecipe(input: { brief: string; facts: Fact[]; direction: Di
   if (!creatures.length && beast) { const own = beasts.find(b => b.values.form === beast || beast === "monster" && b.values.part === "enemy"); creatures.push(own ? { id: own.id, name: own.title, v: own.values } : { id: "", name: beast, v: { form: beast === "monster" ? "beast" : beast, color: ["black", "red", "white"][input.seed % 3], eyes: "gold", part: beast === "monster" || beast === "beast" ? "enemy" : "pet" } }); }
   const thing = things.find(t => named(brief, t.title)), form = brief.match(OBJECTS)?.[1].toLowerCase();
   const object = thing ? { name: thing.title, form: thing.values.form, color: thing.values.color, glow: thing.values.glow } : form ? { name: form, form, color: "mustard", glow: /\bglow|shin|light\b/i.test(brief) ? "strong" : "none" } : shot === "detail" && things[0] ? { name: things[0].title, form: things[0].values.form, color: things[0].values.color, glow: things[0].values.glow } : null;
-  const setting = (settingFrom(brief) ?? place?.values.setting ?? "street") as Setting, here = place?.values.setting === setting ? place : undefined;
-  const d: Direction = input.direction ?? { shot, angle: angleFrom(brief) ?? "level", energy: energyFrom(brief) ?? "still", mood: moodFrom(brief) ?? "calm", time: (timeFrom(brief) ?? here?.values.time ?? "day") as Direction["time"], weather: (weatherFrom(brief) ?? here?.values.weather ?? "clear") as Direction["weather"] };
+  const at = staging(brief, input.earlier ?? [], place?.values), setting = at.setting as Setting;
+  const d: Direction = input.direction ?? { shot, angle: angleFrom(brief) ?? "level", energy: energyFrom(brief) ?? "still", mood: moodFrom(brief) ?? "calm", time: at.time as Direction["time"], weather: at.weather as Direction["weather"] };
   const missing = facts.filter(f => ["character", "creature"].includes(f.kind) && named(brief, f.title) && ![...people.slice(0, 3), ...creatures].some(x => x.id === f.id)).map(f => f.title);
   return { kind: "scene", seed: input.seed, look: input.look.id, palette: input.look.palette, w: input.w, h: input.h, setting, direction: d,
     people: people.slice(0, 3).map((c, i) => ({ id: c.id, name: c.title, v: c.values, pose: poseFrom(brief) && i === 0 ? poseFrom(brief)! : d.energy === "moving" ? i ? "run" : "leap" : d.energy === "impact" ? "guard" : object && i === 0 ? "hold" : "stand" })),
-    creatures: creatures.slice(0, 2), object, rough: !!input.rough, drift: !!input.drift && people.length > 0, missing };
+    creatures: creatures.slice(0, 2), object, words: input.words ?? 0, rough: !!input.rough, drift: !!input.drift && people.length > 0, missing };
 }
 
 /** Plain-language revision notes, turned into changes to the recipe. Says what it understood. */
@@ -71,12 +71,12 @@ function frame(r: Recipe, p: Paint, part: "all" | "front" | "back"): { body: str
       return `<path d="M${cx + Math.cos(a) * near},${cy + Math.sin(a) * near}L${cx + Math.cos(a - s) * far},${cy + Math.sin(a - s) * far}L${cx + Math.cos(a + s) * far},${cy + Math.sin(a + s) * far}Z" fill="${impact ? i % 3 ? "#fffbe8" : p.line : "#ffffff"}" opacity="${impact ? .92 : .5}"/>`; }).join("");
   }
   // ---- Figures
-  const facing: Facing = d.angle === "behind" ? "back" : "front", count = Math.max(1, n), slot = (i: number) => count === 1 ? shot === "establishing" ? 640 : 500 + (r.seed % 3 - 1) * 70 : 500 + (i - (count - 1) / 2) * (count === 2 ? shot === "close" ? 480 : 420 : 300);
+  const facing: Facing = d.angle === "behind" ? "back" : "front", count = Math.max(1, n), slot = (i: number) => count === 1 ? shot === "establishing" ? 640 : r.words ? shot === "wide" ? 690 : shot === "medium" ? 640 : 560 : 500 + (r.seed % 3 - 1) * 70 : 500 + (i - (count - 1) / 2) * (count === 2 ? shot === "close" ? 480 : 420 : 300);
   const place = (i: number): { x: number; y: number; s: number } => {
     const small = count > 1 ? .8 : 1;
     if (shot === "establishing") { const s = Math.min(H * .2, 190) / 520; return { x: slot(i), y: y + 34 - 455 * s, s }; }
     if (shot === "wide") { const s = Math.min(H * .74, 980) / 540 * small; return { x: slot(i), y: Math.min(y + (H - y) * .62, H - 26) - 462 * s, s }; }
-    if (shot === "medium") { const s = Math.min(H * .8 / 250, 860 / 175) * (count > 1 ? .78 : 1); return { x: slot(i), y: H * (tall ? .3 : .2) + 74 * s, s }; }
+    if (shot === "medium") { const s = Math.min(H * .8 / 250, 640 / 175) * (count > 1 ? .9 : 1); return { x: Math.min(slot(i), count === 1 ? 970 - 100 * s : 1000), y: H * (tall ? .3 : .2) + 74 * s, s }; }
     if (shot === "close") { const s = Math.min(H * .72 / 130, 760 / 125) * (count > 1 ? .74 : 1); return { x: slot(i), y: H * .5 + 14 * s, s }; }
     const s = Math.min(1000 * .74 / 74, H / 34); return { x: 500, y: H * .52 + 2 * s, s };
   };
