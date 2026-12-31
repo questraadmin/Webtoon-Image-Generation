@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { Compare } from "../src/components/Compare.tsx";
 import { Home } from "../src/components/Home.tsx";
 import { Project } from "../src/components/Project.tsx";
+import { ReadPage } from "../src/components/ReadPage.tsx";
 import { Usage } from "../src/components/Usage.tsx";
 import { handle } from "../src/server/api.ts";
 import { ProviderRefused } from "../src/server/providers/types.ts";
@@ -33,6 +34,19 @@ host.__studioAsset = (id: string) => {
   if (!url && bytes) urls.set(id, url = URL.createObjectURL(new Blob([bytes])));
   return url ?? "data:,";
 };
+// Pictures the server draws on request have an /api address. Fetch those from the server in this page and show the result.
+const wanted = new WeakMap<HTMLImageElement, string>(), drawn = new Map<string, Promise<string>>(), plain = HTMLImageElement.prototype.setAttribute, src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src")!;
+function show(img: HTMLImageElement, url: string) {
+  wanted.set(img, url);
+  if (!url.startsWith("/api/")) { src.set!.call(img, url); return; }
+  if (!drawn.has(url)) {
+    if (drawn.size > 300) drawn.clear();
+    drawn.set(url, (host.studioFetch as (u: string) => Promise<Response>)(url).then(async r => { if (!r.ok) throw new Error(); return URL.createObjectURL(await r.blob()); }));
+  }
+  drawn.get(url)!.then(ready => { if (wanted.get(img) === url) src.set!.call(img, ready); }, () => { drawn.delete(url); img.dispatchEvent(new Event("error")); });
+}
+HTMLImageElement.prototype.setAttribute = function (name: string, value: string) { if (name === "src") show(this, String(value)); else plain.call(this, name, value); };
+Object.defineProperty(HTMLImageElement.prototype, "src", { ...src, set(this: HTMLImageElement, v: string) { show(this, String(v)); } });
 host.__studioSave = async (data: Blob, filename: string) => {
   const downloads = await host.claude?.use("downloads") as { save: (f: { filename: string; data: Blob }) => Promise<unknown> } | null | undefined;
   if (!downloads) throw new Error("Files can’t be saved from this view.");
@@ -60,15 +74,16 @@ const claude: TextProvider = {
     }
   },
 };
-const elsewhere = textProviders().map(p => ({ ...p, blocked: () => "Installed app only" })), use = () => setTextProviders([claude, ...elsewhere], missing ? "offline" : "claude");
+const elsewhere = textProviders().map(p => p.info.paid ? { ...p, blocked: () => "Installed app only" } : p), use = () => setTextProviders([...elsewhere.filter(p => p.info.simulated), claude, ...elsewhere.filter(p => !p.info.simulated)], "simulated");
 use(); void pending.then(s => { if (!s) { missing = true; use(); } });
 
 function App() {
   const [hash, setHash] = useState(location.hash), [note, setNote] = useState(() => { try { return !localStorage.getItem("note"); } catch { return true; } }), [trouble, setTrouble] = useState("");
-  useEffect(() => { const f = () => setHash(location.hash), t = (e: Event) => setTrouble((e as CustomEvent<string>).detail); addEventListener("hashchange", f); addEventListener("studio-trouble", t); return () => { removeEventListener("hashchange", f); removeEventListener("studio-trouble", t); }; }, []);
-  const id = hash.match(/^#p-([0-9a-f-]{36})$/)?.[1], home = !id && hash !== "#usage" && hash !== "#compare";
-  return <>{id ? <Project key={id} id={id} /> : hash === "#usage" ? <Usage /> : hash === "#compare" ? <Compare /> : <Home />}
-    {trouble ? <div className="g2 web-note" role="alert"><p>{trouble}</p></div> : note && home && <div className="g2 web-note" role="note"><p>Test version. Your work is saved only in this browser, and pictures are grey blocks.</p><button className="btn sm" onClick={() => { setNote(false); try { localStorage.setItem("note", "1"); } catch { /* shown again next time */ } }}>Got it</button></div>}</>;
+  const read = () => { setNote(false); try { localStorage.setItem("note", "1"); } catch { /* shown again next time */ } };
+  useEffect(() => { const f = () => { setHash(location.hash); if (location.hash.startsWith("#p-")) read(); }, t = (e: Event) => setTrouble((e as CustomEvent<string>).detail); addEventListener("hashchange", f); addEventListener("studio-trouble", t); return () => { removeEventListener("hashchange", f); removeEventListener("studio-trouble", t); }; }, []);
+  const id = hash.match(/^#p-([0-9a-f-]{36})$/)?.[1], reading = hash.match(/^#read\/([0-9a-f-]{36})(?:\?|$)/)?.[1], home = !id && !reading && hash !== "#usage" && hash !== "#compare";
+  return <>{id ? <Project key={id} id={id} /> : reading ? <ReadPage key={reading} id={reading} /> : hash === "#usage" ? <Usage /> : hash === "#compare" ? <Compare /> : <Home />}
+    {trouble ? <div className="g2 web-note" role="alert"><p>{trouble}</p></div> : note && home && <div className="g2 web-note" role="note"><p>Test version. Your work is saved only in this browser. Every answer and picture is simulated, and nothing costs money.</p><button className="btn sm" onClick={read}>Got it</button></div>}</>;
 }
 const say = (text: string) => { document.getElementById("start")!.textContent = text; };
 async function start() {

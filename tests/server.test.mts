@@ -53,7 +53,7 @@ test("requests from other sites and hosts are refused", async () => {
 test("an idea becomes a project with a suggestion, not a silent fact", async () => {
   const { data } = await api("POST", "/projects", { idea: "A lighthouse keeper hears the sea speak." });
   const snap = (await api("GET", `/projects/${data.id}`)).data;
-  assert.equal(snap.project.title, "A lighthouse keeper hears the sea");
+  assert.equal(snap.project.title, "A lighthouse keeper hears the sea speak");
   assert.equal(snap.cards.length, 0);
   assert.equal(snap.messages[1].proposals[0].kind, "premise");
 });

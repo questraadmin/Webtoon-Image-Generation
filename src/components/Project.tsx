@@ -26,14 +26,20 @@ export function Project({ id }: { id: string }) {
   const [selection, setSelection] = useState<Selection>(null), [region, setRegion] = useState<Region | null>(null), [cardId, selectCard] = useState<string | null>(null);
   const [extra, setExtra] = useState<ContextItem[]>([]), [editing, setEditing] = useState<Parameters<Studio["editCard"]>[0] | null>(null);
   const [building, build] = useState<string | null>(null), [sharing, setSharing] = useState(false), [parts, setParts] = useState(false);
-  const chapter = useChapter(id, chapterId), first = useRef(true);
+  const chapter = useChapter(id, chapterId), first = useRef(true), known = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
     const s = await api<Snapshot>("GET", path);
+    known.current = new Set(s.assets.map(a => a.id));
     setSnap(s);
     if (first.current) { first.current = false; setView(s.project.view); setChapterId(s.project.chapterId ?? s.chapters[0]?.id ?? null); }
   }, [path]);
-  const refreshDrawing = useCallback(async () => setDrawing(await api<Drawing>("GET", path + "/drawing")), [path]);
+  const refreshDrawing = useCallback(async () => {
+    const d = await api<Drawing>("GET", path + "/drawing");
+    // A new take is a new file. Learn about the file first, or its frame stays grey until the next refresh.
+    if (!first.current && d.takes.some(t => t.assetId && !known.current.has(t.assetId))) await refresh();
+    setDrawing(d);
+  }, [path, refresh]);
   const open = useCallback(() => { Promise.all([refresh(), refreshDrawing()]).then(() => setFailed(""), e => setFailed((e as Error).message)); }, [refresh, refreshDrawing]);
   useEffect(() => { const t = setTimeout(open); return () => clearTimeout(t); }, [open]);
   const running = drawing.jobs.some(j => j.status === "queued" || j.status === "running");
@@ -84,7 +90,7 @@ export function Project({ id }: { id: string }) {
         <span className={"save " + chapter.save} role="status"><Icon name={icon} size={14} />{label}</span></div>
       <nav className="seg views" aria-label="Project">{VIEWS.map(([key, name, i]) => <button key={key} aria-current={view === key ? "page" : undefined} aria-pressed={view === key} onClick={() => go(key)}><Icon name={i} />{name}</button>)}</nav>
       <div className="top-end">{snap.engine.some(p => p.simulated) && <button className="sim" aria-label="Simulated AI" onClick={() => setParts(true)}><Icon name="flask" size={14} /><span className="sim-word">Simulated AI</span></button>}
-        <button className="btn p" onClick={() => setSharing(true)}><Icon name="share-2" /><span className="share-word">Share</span></button></div>
+        <button className="btn p" aria-label="Share" onClick={() => setSharing(true)}><Icon name="share-2" /><span className="share-word">Share</span></button></div>
     </header>
     {snap.project.status !== "active" && <div className="notice" role="status">This project is {snap.project.status === "archived" ? "archived" : "in Trash"}.<button className="btn sm" onClick={() => void act(() => api("PATCH", path, { status: "active" }))}>Move back to projects</button></div>}
     {chapter.save === "conflict" && <div className="notice" role="alert">This chapter was changed in another window, so your latest edits here were not saved.

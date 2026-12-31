@@ -6,6 +6,7 @@ import type { Asset, Series } from "../domain/types.ts";
 import { api, assetUrl, when } from "./client.ts";
 import { StripView } from "./StripView.tsx";
 import { Icon } from "./ui.tsx";
+import { MOVED, turnTo, where as address } from "./where.ts";
 
 type Shelf = { title: string; series: Series; coverId: string | null; chapters: { id: string; number: number; title: string; note: string; at: number }[] };
 type Page = { title: string; doc: Strip; assets: Asset[]; published?: boolean };
@@ -46,9 +47,9 @@ function Zoom({ panel, onClose }: { panel: Panel; onClose: () => void }) {
 /** What readers get: no studio around it. A draft opens here only for the creator, and says so. */
 export function ReadPage({ id }: { id: string }) {
   const [shelf, setShelf] = useState<Shelf | null>(null), [page, setPage] = useState<Page | null>(null), [error, setError] = useState(""), [where, setWhere] = useState<{ draft?: string; chapter?: string } | null>(null);
-  const read = useCallback(() => { const q = new URLSearchParams(location.search); setWhere({ draft: q.get("draft") ?? undefined, chapter: q.get("chapter") ?? undefined }); }, []);
-  useEffect(() => { const t = setTimeout(read); addEventListener("popstate", read); return () => { clearTimeout(t); removeEventListener("popstate", read); }; }, [read]);
-  const show = (chapter?: string) => { history.pushState(null, "", chapter ? `?chapter=${chapter}` : location.pathname); setPage(null); setWhere({ chapter }); };
+  const read = useCallback(() => { const q = address(); setWhere({ draft: q.get("draft") ?? undefined, chapter: q.get("chapter") ?? undefined }); }, []);
+  useEffect(() => { const t = setTimeout(read); addEventListener(MOVED, read); return () => { clearTimeout(t); removeEventListener(MOVED, read); }; }, [read]);
+  const show = (chapter?: string) => { turnTo(chapter); setPage(null); setWhere({ chapter }); };
   const draft = where?.draft, chapter = where?.chapter;
   useEffect(() => {
     if (!where) return; let on = true;

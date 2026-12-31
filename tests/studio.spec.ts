@@ -55,12 +55,13 @@ test("the whole creator journey", async ({ page }, info) => {
   // Changing canon flags the scene and leaves its words alone
   await ines.getByRole("button", { name: /^Open/ }).click();
   await dialog.getByLabel(/Who they are/).fill("A quiet clockmaker who counts seconds aloud when she is afraid.");
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await button(page, "Close").click();
   await expect(scene.getByText("Check this")).toBeVisible();
   await shot("02-story-map");
 
   // 3. References: import, approve, replace, recover
-  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "References" }).click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Look" }).click();
+  await page.getByRole("group", { name: "Look sections" }).getByRole("button", { name: "References" }).click();
   const owner = page.locator(".ref-owner").filter({ hasText: "Ines" });
   await choose(page, () => owner.getByRole("button", { name: "Add pictures" }).click(), [file("Ines front.png", 400, 600)]);
   await owner.getByRole("button", { name: "Open Ines front" }).click();
@@ -76,7 +77,7 @@ test("the whole creator journey", async ({ page }, info) => {
   await button(page, "Close").click();
 
   // 6. Scene to visual sequence
-  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Story Map" }).click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Story" }).click();
   await scene.getByRole("button", { name: "Split into pictures" }).click();
   await expect(page.locator(".panel-hit")).toHaveCount(4);
   await expect(page.locator(".letter-hit")).toHaveCount(1);
@@ -233,7 +234,7 @@ test("projects can be imported, renamed, copied, archived and deleted safely", a
 
 test("a second window cannot overwrite newer work", async ({ page, context }) => {
   await page.goto("/"); await button(page, "Blank project").click();
-  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Workshop" }).click();
+  await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Chapter" }).click();
   await button(page, "Blank picture").click(); await saved(page);
   const other = await context.newPage(); await other.goto(page.url());
   await expect(other.locator(".panel-hit")).toHaveCount(1);
@@ -250,7 +251,7 @@ test("home and reader fit a phone", async ({ page }) => {
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await fits();
   await button(page, "Blank project").click();
-  for (const view of ["References", "Workshop", "Read", "Story Map"]) { await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: view }).click(); await fits(); }
+  for (const view of ["Cast", "Look", "Chapter", "Read", "Story"]) { await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: view }).click(); await fits(); }
   await expect(page.getByRole("heading", { name: "Where does this story begin?" })).toBeVisible();
   // No vector images anywhere.
   expect(await page.locator("svg").count()).toBe(0);
@@ -261,7 +262,7 @@ test.describe("on a touch screen", () => {
   test("a swipe scrolls, a tap selects, and controls are big enough", async ({ page, context }) => {
     await page.goto("/");
     await button(page, "Blank project").tap();
-    await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Workshop" }).tap();
+    await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Chapter" }).tap();
     await button(page, "Blank picture").tap(); await saved(page);
     await button(page, "Picture").tap(); await page.getByRole("menuitem", { name: "Blank picture" }).tap();
     await expect(page.locator(".panel-hit")).toHaveCount(2); await saved(page);

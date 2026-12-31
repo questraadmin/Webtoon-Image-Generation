@@ -17,7 +17,7 @@ import { useStudio } from "./studio.ts";
 import { Commit, Icon, Menu, Modal, pickFiles } from "./ui.tsx";
 
 type Tool = "select" | "pan" | "mark" | "crop";
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !(t instanceof HTMLInputElement && t.type === "checkbox"));
 
 export function Workshop() {
   const s = useStudio(), { chapter } = s, doc = chapter.doc, { commit } = chapter;
@@ -31,6 +31,9 @@ export function Workshop() {
   const peek = preview && picked?.panel.id === preview.panelId ? preview : null;
 
   const reveal = useCallback((id: string) => requestAnimationFrame(() => stage.current?.querySelector(`[data-item="${id}"],[data-sequence="${id}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" })), []);
+  // On a phone the open sheet covers half the strip, so bring what’s selected back above it.
+  const chosen = s.selection?.id;
+  useEffect(() => { if (side && chosen) reveal(chosen); }, [side, chosen, reveal]);
   const choose = (type: "panel" | "sequence" | "letter", id: string, show = false) => { s.select({ type, id }); setPreview(null); if (tool === "crop" || tool === "mark") setTool("select"); if (show) reveal(id); };
 
   // Come back to the same place after reading.

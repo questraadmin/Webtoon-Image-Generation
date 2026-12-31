@@ -69,7 +69,7 @@ test("one sentence becomes a drawn, revised, published chapter, and all of it is
   const layers = await call<{ backId: string; frontId: string }>("POST", `${p}/takes/${fixed.id}/layers`, {}); one.breakout = layers; one.assetId = fixed.assetId; one.takeId = fixed.id;
 
   // Trouble, practised.
-  for (const [outcome, status, words] of [["fail", "failed", /Practice failure/], ["refused", "failed", /wouldn’t draw/], ["lost", "failed", /./]] as const) { await call("POST", "/usage/rehearse", { outcome }); const j = await job(seq.panels[0]); const done = (await settled(p)).jobs.find(x => x.id === j.id)!; if (outcome !== "lost") assert.equal(done.status, status); else assert.ok(["failed", "unknown"].includes(done.status)); assert.match(done.error ?? "", words); }
+  for (const [outcome, status, words] of [["fail", "failed", /rehearsed failure/], ["refused", "failed", /wouldn’t draw/], ["lost", "failed", /./]] as const) { await call("POST", "/usage/rehearse", { outcome }); const j = await job(seq.panels[0]); const done = (await settled(p)).jobs.find(x => x.id === j.id)!; if (outcome !== "lost") assert.equal(done.status, status); else assert.ok(["failed", "unknown"].includes(done.status)); assert.match(done.error ?? "", words); }
 
   rev = (await call<{ rev: number }>("PUT", `${p}/chapters/${chapterId}`, { rev, doc })).rev;
   assert.match(await refused("POST", `${p}/chapters/${chapterId}/publish`, { title: "One" }), /aren’t drawn/);

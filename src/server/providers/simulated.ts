@@ -13,8 +13,8 @@ export const simulatedArtist: ImageProvider = {
   async draw(input, signal) {
     const result = takeOutcome();
     await wait(delay() * (input.sheet ? .5 : 1), undefined, { signal });
-    if (result === "fail") throw new ProviderRefused("rehearsed", "Practice failure. Nothing was drawn.");
-    if (result === "refused") throw new ProviderRefused("content", "Practice refusal. The service wouldn’t draw this description. Change the words and try again.");
+    if (result === "fail") throw new ProviderRefused("rehearsed", "This was a rehearsed failure.");
+    if (result === "refused") throw new ProviderRefused("content", "This was a rehearsed refusal. The service wouldn’t draw this description. Change the words and try again.");
     if (result === "lost") throw new Error("Rehearsed lost connection.");
     const drawn = [];
     for (let i = 0; i < input.count; i++) {
