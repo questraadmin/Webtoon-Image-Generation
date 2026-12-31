@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { checkBudget } from "../domain/budget.ts";
-import { Invalid } from "../domain/strip.ts";
+import { Invalid, type Strip } from "../domain/strip.ts";
 import type { DrawRequest, Job } from "../domain/types.ts";
 import { all, one, run, transaction } from "./db.ts";
 import { imageProvider } from "./providers/index.ts";
 import { ProviderRefused, type DrawInput } from "./providers/types.ts";
 import { readAsset, saveAsset } from "./assets.ts";
+import { engine } from "./engine/index.ts";
+import { card, project } from "./store.ts";
 import { caps, isCost, liveEnabled, overran, Refused, spending } from "./spend.ts";
 
 type Row = Omit<Job, "request"> & { request: string; idempotencyKey: string };
@@ -13,7 +15,7 @@ export const toJob = ({ idempotencyKey: _key, ...row }: Row): Job => { void _key
 
 export type NewJob = { projectId: string; chapterId: string; panelId: string; key: string; confirmed: boolean; request: DrawRequest };
 
-function drawingInputs(projectId: string, request: DrawRequest, requireSharing: boolean): DrawInput {
+function drawingInputs(projectId: string, request: DrawRequest, requireSharing: boolean, nonce = ""): DrawInput {
   const picture = (assetId: string) => {
     const asset = one<{ mime: string; mayShare: number }>("SELECT mime,mayShare FROM assets WHERE id=? AND projectId=?", assetId, projectId);
     if (!asset) throw new Refused("missing", "A picture this request needs was deleted.");
@@ -29,12 +31,16 @@ function drawingInputs(projectId: string, request: DrawRequest, requireSharing: 
     },
   });
   const parent = request.parentTakeId
-    ? one<{ assetId: string | null }>("SELECT assetId FROM takes WHERE id=? AND projectId=?", request.parentTakeId, projectId)
+    ? one<{ assetId: string | null; recipe: string | null }>("SELECT assetId,recipe FROM takes WHERE id=? AND projectId=?", request.parentTakeId, projectId)
     : null;
   if (requireSharing && request.parentTakeId && !parent?.assetId) throw new Refused("missing", "The take no longer has a picture to send.");
-  const facts = request.cardIds.flatMap(cardId => all<DrawInput["facts"][number]>(
-    "SELECT kind,title,body FROM cards WHERE id=? AND projectId=? AND deletedAt IS NULL AND status='canon'", cardId, projectId));
-  return { ...request, references: request.referenceIds.map(source), parent: parent?.assetId ? source(parent.assetId) : null, facts };
+  // Only canon ever leaves this computer. The practice artist runs here, so it may use ideas too.
+  const facts = [...new Set([...request.cardIds, ...(request.sheet ? [request.sheet.cardId] : [])])].flatMap(cardId => {
+    const row = one<{ status: string }>("SELECT status FROM cards WHERE id=? AND projectId=? AND deletedAt IS NULL", cardId, projectId);
+    if (!row || (requireSharing && row.status !== "canon")) return [];
+    const c = card(projectId, cardId); return [{ id: c.id, kind: c.kind, title: c.title, body: c.body, values: c.profile.values }];
+  });
+  return { ...request, references: request.referenceIds.map(source), parent: parent?.assetId ? { ...source(parent.assetId), recipe: parent.recipe } : null, facts, look: project(projectId).look, nonce };
 }
 
 export function createJob(input: NewJob): Job {
@@ -95,7 +101,7 @@ async function perform(id: string, approvedFacts: string | null) {
       if (refusal) throw new Refused(refusal.code, refusal.message);
       if (ceiling !== null && ceiling > held) throw new Refused("changed", "The cost estimate increased. Review the drawing and try again.");
     }
-    const input = drawingInputs(projectId, request, !info.placeholder);
+    const input = drawingInputs(projectId, request, !info.placeholder, id);
     if (approvedFacts !== null && approvedFacts !== JSON.stringify(input.facts)) {
       throw new Refused("changed", "The selected canon changed. Review the drawing and try again.");
     }
@@ -108,12 +114,16 @@ async function perform(id: string, approvedFacts: string | null) {
       run("UPDATE jobs SET settled=?, costState=?, errorCode=?, model=? WHERE id=?", cost,
         cost === null ? "unconfirmed" : "settled", over ? "over-estimate" : null, result.model ?? job.model, id);
     }
-    const saved: { assetId: string | null; tone: number }[] = [];
-    for (const drawn of result.drawn) saved.push({ tone: drawn.tone,
-      assetId: drawn.image ? (await saveAsset(projectId, drawn.image, `Take ${saved.length + 1}`, "generated")).id : null });
+    const saved: { assetId: string | null; tone: number; recipe: string | null; review: string | null }[] = [], source = info.simulated ? "simulated" : "generated";
+    const words = request.sheet ? 0 : wordsOn(job.chapterId, job.panelId);
+    for (const drawn of result.drawn) {
+      // The critic only advises. If it can't answer, the picture still arrives.
+      const review = drawn.image ? await engine().critic.review({ request, direction: request.direction, recipe: drawn.recipe ?? null, words }).catch(() => null) : null;
+      saved.push({ tone: drawn.tone, recipe: drawn.recipe ?? null, review: review && JSON.stringify(review), assetId: drawn.image ? (await saveAsset(projectId, drawn.image, `Take ${saved.length + 1}`, source)).id : null });
+    }
     transaction(() => {
-      for (const take of saved) run(`INSERT INTO takes(id,projectId,panelId,jobId,assetId,tone,source,rough,status,createdAt) VALUES(?,?,?,?,?,?,?,?,'new',?)`,
-        randomUUID(), projectId, job.panelId, id, take.assetId, take.tone, take.assetId ? "generated" : "placeholder", request.method === "rough" ? 1 : 0, Date.now());
+      for (const take of saved) run(`INSERT INTO takes(id,projectId,panelId,jobId,assetId,tone,source,rough,status,createdAt,recipe,review,direction,note) VALUES(?,?,?,?,?,?,?,?,'new',?,?,?,?,?)`,
+        randomUUID(), projectId, job.panelId, id, take.assetId, take.tone, take.assetId ? source : "placeholder", request.method === "rough" ? 1 : 0, Date.now(), take.recipe, take.review, request.direction && JSON.stringify(request.direction), request.note);
       run("UPDATE jobs SET status='succeeded', endedAt=? WHERE id=?", Date.now(), id);
     });
   } catch (error) {
@@ -125,6 +135,10 @@ async function perform(id: string, approvedFacts: string | null) {
   } finally { aborts().delete(id); }
 }
 
+function wordsOn(chapterId: string, panelId: string) {
+  const row = one<{ doc: string }>("SELECT doc FROM chapters WHERE id=?", chapterId);
+  return row ? (JSON.parse(row.doc) as Strip).sequences.flatMap(q => q.letters).filter(l => l.panelId === panelId && l.text.trim()).length : 0;
+}
 export function cancelJob(id: string) {
   // Not started yet: nothing was sent, so the hold can be let go.
   const queued = run(`UPDATE jobs SET status='cancelled', error='You stopped this before it started.', errorCode='cancelled', endedAt=?,

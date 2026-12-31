@@ -18,6 +18,8 @@ export type Studio = Snapshot & {
   cardId: string | null; selectCard: (id: string | null) => void;
   editCard: (card: Card | { kind: CardKind; title?: string; body?: string; source?: "partner"; onSaved?: () => void }) => void;
   extra: ContextItem[]; setExtra: (c: ContextItem[]) => void; path: string;
+  /** Open the builder for someone or something in the cast. */
+  build: (cardId: string) => void; share: () => void;
   addArtwork: (files: File[]) => Promise<Asset[]>;
 };
 export const StudioContext = createContext<Studio | null>(null);
@@ -26,7 +28,10 @@ export const KIND: Record<CardKind, { name: string; many: string; hint: string; 
   premise: { name: "Premise", many: "Premise", hint: "The core idea in a sentence or two", icon: "book-2" },
   character: { name: "Character", many: "Characters", hint: "Who they are, what they want, how they change", icon: "users" },
   scene: { name: "Scene", many: "Scenes", hint: "What happens, line by line. Put dialogue in quotes", icon: "layout-list" },
-  world: { name: "World", many: "World and lore", hint: "Places, factions, rules and history", icon: "map-2" },
+  place: { name: "Place", many: "Places", hint: "Somewhere the story keeps coming back to", icon: "map-pin" },
+  creature: { name: "Creature", many: "Creatures", hint: "Pets, wild things, monsters", icon: "paw" },
+  object: { name: "Object", many: "Objects", hint: "Anything that has to look the same every time", icon: "key" },
+  world: { name: "World", many: "World and lore", hint: "Rules, factions and history", icon: "map-2" },
   arc: { name: "Arc", many: "Arcs and chapters", hint: "Where the story is heading", icon: "arrow-right" },
   style: { name: "Art direction", many: "Art direction", hint: "Line, colour, light and mood", icon: "photo" },
   note: { name: "Note", many: "Notes", hint: "Loose thoughts", icon: "pencil" },

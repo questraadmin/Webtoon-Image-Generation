@@ -10,6 +10,7 @@ import { buildContext, buildTurns, callCeiling, readReply, taskFor, usageCost } 
 import type { Card, CardKind } from "../src/domain/types.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "manga-text-"));
+process.env.MANGA_STUDIO_PICTURES = "blocks"; process.env.MANGA_STUDIO_PARTNER = "offline";
 process.env.MANGA_STUDIO_DATA = join(dir, "main");
 const { handle } = await import("../src/server/api.ts");
 const { compareIdle } = await import("../src/server/compare.ts");
@@ -44,7 +45,7 @@ const start = async (partnerId = "luna") => { const { data } = await call("POST"
 const add = async (p: string, kind: CardKind, title: string, body: string, more = {}) => (await call("POST", p + "/cards", { kind, title, body, ...more })).data as Card;
 const calls = () => all<Record<string, any>>("SELECT * FROM ai_calls ORDER BY createdAt");
 
-const card = (id: string, kind: CardKind, title: string, body: string, status: "canon" | "idea" = "canon", secret = false): Card => ({ id, projectId: "p", kind, title, body, status, secret, sort: 0, rev: 1, needsReview: false, source: "you", updatedAt: 0 });
+const card = (id: string, kind: CardKind, title: string, body: string, status: "canon" | "idea" = "canon", secret = false): Card => ({ id, projectId: "p", kind, title, body, status, secret, sort: 0, rev: 1, needsReview: false, source: "you", updatedAt: 0, profile: { values: {}, locked: [] } });
 test("context is chosen by priority, and what was left out is listed", () => {
   const cards = [card("a", "character", "Ines", "Repairs clocks."), card("b", "world", "Lighthouse", "Dark since the war."), card("c", "premise", "Premise", "A door opens at night."), card("d", "character", "Tomas", "Her brother.", "idea"), card("e", "world", "Market", "Sells fish."), card("f", "note", "Twist", "Tomas built the door.", "canon", true)];
   const c = buildContext({ message: "What would Ines do next?", cards, links: [{ id: "l", fromId: "a", toId: "b", label: "" }], selection: [{ type: "card", id: "a", label: "Ines" }], history: [] });
@@ -161,5 +162,5 @@ test("older projects are copied before they are upgraded", async () => {
   const { migrations, openDatabase } = await import("../src/server/db.ts"), at = join(dir, "old.db"), old = new DatabaseSync(at);
   old.exec(migrations[0] + "; PRAGMA user_version=1; INSERT INTO projects(id,title,createdAt,updatedAt) VALUES('a','Kept',1,1);"); old.close();
   const next = openDatabase(at); assert.deepEqual({ ...next.prepare("SELECT title,partnerId,allowed FROM projects").get() }, { title: "Kept", partnerId: "offline", allowed: "[]" }); next.close();
-  const copy = new DatabaseSync(at + ".before-v2"); assert.equal(copy.prepare("PRAGMA user_version").get()!.user_version, 1); assert.equal(copy.prepare("SELECT title FROM projects").get()!.title, "Kept"); copy.close();
+  const copy = new DatabaseSync(at + ".before-v3"); assert.equal(copy.prepare("PRAGMA user_version").get()!.user_version, 1); assert.equal(copy.prepare("SELECT title FROM projects").get()!.title, "Kept"); copy.close();
 });

@@ -1,9 +1,15 @@
 import { planBeats, shortTitle } from "../domain/plan.ts";
-import type { Card, CardKind, ContextItem, PartnerInfo, Proposal } from "../domain/types.ts";
+import type { LookChoice } from "../domain/looks.ts";
+import type { Card, CardKind, Choice, ContextItem, PartnerInfo, Proposal } from "../domain/types.ts";
 import { uid } from "../domain/strip.ts";
 
-export type PartnerInput = { message: string; cards: Card[]; context: ContextItem[]; };
-export type PartnerReply = { text: string; proposals: Proposal[] };
+export type PartnerInput = {
+  message: string; cards: Card[]; context: ContextItem[]; story: { look: LookChoice; laidOut: boolean };
+  /** The answer the creator picked, and the question it belongs to. */
+  pick?: Choice | null; asked?: string;
+};
+/** `add` holds what the creator has just chosen or said. It goes on the board as an idea, never as canon. */
+export type PartnerReply = { text: string; proposals: Proposal[]; choices?: Choice[]; ask?: string; add?: NonNullable<Choice["card"]>[]; look?: string };
 export interface Partner {
   info: PartnerInfo;
   reply(input: PartnerInput): Promise<PartnerReply>;
@@ -17,7 +23,7 @@ const KINDS: [CardKind, RegExp][] = [
   ["arc", /\b(arc|chapter|season|ending|plot|conflict)\b/i],
 ];
 const LABEL: Record<CardKind, string> = { premise: "premise", character: "character", world: "world note", arc: "arc",
-  scene: "scene", style: "style note", note: "note" };
+  scene: "scene", style: "style note", note: "note", place: "place", creature: "creature", object: "object" };
 
 function titleFor(text: string, kind: CardKind) {
   const named = text.match(/\b(?:called|named)\s+([\p{Lu}][\p{L}'’-]*(?:\s+[\p{Lu}][\p{L}'’-]*){0,3})/u)?.[1];

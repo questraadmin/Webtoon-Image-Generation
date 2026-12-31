@@ -8,7 +8,7 @@ import { ago, api, assetUrl, upload } from "./client.ts";
 import { Commit, Icon, Menu, Modal, pickFiles, useToast } from "./ui.tsx";
 
 type Entry = Project & { chapterCount: number; chapterTitle: string | null; cover: Cover };
-const WHERE = { map: "Story Map", refs: "References", workshop: "Workshop", read: "Reader" };
+const WHERE = { map: "Story", cast: "Cast", refs: "Look", workshop: "Chapter", read: "Read" };
 
 export function Home() {
   const router = useRouter(), toast = useToast(), box = useRef<HTMLTextAreaElement>(null);

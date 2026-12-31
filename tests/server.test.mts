@@ -6,6 +6,7 @@ import test from "node:test";
 import { deflateSync, crc32 } from "node:zlib";
 
 const root = mkdtempSync(join(tmpdir(), "manga-studio-"));
+process.env.MANGA_STUDIO_PICTURES = "blocks"; process.env.MANGA_STUDIO_PARTNER = "offline";
 process.env.MANGA_STUDIO_DATA = root;
 process.env.PLACEHOLDER_DELAY_MS = "5";
 const { handle } = await import("../src/server/api.ts");

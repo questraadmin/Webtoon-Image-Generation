@@ -1,7 +1,11 @@
+import { parseDirection, type Direction } from "./direction.ts";
+
 // The editable chapter. Pictures, lettering and spacing stay separate objects;
 // the editor, the reader and the exporter all lay them out with this file.
 
 export const STRIP_WIDTH = 800;
+/** How far a foreground figure can rise out of its frame, as a share of the frame’s height. */
+export const LIFT = .3;
 
 export type Crop = { zoom: number; x: number; y: number };
 export type FxKind = "none" | "speed" | "focus" | "fade-top" | "fade-bottom" | "darken";
@@ -24,6 +28,10 @@ export type Panel = {
   fx: FxKind;
   fxAmount: number;
   locked: boolean;
+  /** The figure on its own layer, so it can rise out of the frame. */
+  breakout: { backId: string; frontId: string } | null;
+  /** Staging the creator settled on for this picture. */
+  direction: Direction | null;
 };
 export type LetterKind = "speech" | "thought" | "narration" | "sfx";
 export type Letter = {
@@ -63,7 +71,7 @@ export const clamp = (n: number, low: number, high: number) => Math.min(high, Ma
 export function newPanel(over: Partial<Panel> = {}): Panel {
   return {
     id: uid(), x: 0, w: STRIP_WIDTH, h: 900, gap: 60, brief: "", alt: "", assetId: null, takeId: null, tone: 0, approved: false,
-    crop: { zoom: 1, x: .5, y: .5 }, radius: 0, border: 0, fx: "none", fxAmount: .5, locked: false, ...over,
+    crop: { zoom: 1, x: .5, y: .5 }, radius: 0, border: 0, fx: "none", fxAmount: .5, locked: false, breakout: null, direction: null, ...over,
   };
 }
 export function newLetter(over: Partial<Letter> = {}): Letter {
@@ -259,6 +267,8 @@ export function parseStrip(value: unknown): Strip {
         radius: num(p.radius, 0, 400), border: num(p.border, 0, 40),
         fx: pick(p.fx, ["none", "speed", "focus", "fade-top", "fade-bottom", "darken"]),
         fxAmount: num(p.fxAmount, 0, 1), locked: p.locked === true,
+        // Both arrived later, so older chapters are read as not having them.
+        breakout: p.breakout ? { backId: id(obj(p.breakout).backId), frontId: id(obj(p.breakout).frontId) } : null, direction: parseDirection(p.direction),
       };
     });
     const ids = new Set(panels.map(p => p.id));
@@ -282,4 +292,4 @@ export function parseStrip(value: unknown): Strip {
   }) };
 }
 export const stripAssetIds = (strip: Strip) =>
-  strip.sequences.flatMap(s => s.panels.flatMap(p => p.assetId ? [p.assetId] : []));
+  strip.sequences.flatMap(s => s.panels.flatMap(p => [...(p.assetId ? [p.assetId] : []), ...(p.breakout ? [p.breakout.backId, p.breakout.frontId] : [])]));

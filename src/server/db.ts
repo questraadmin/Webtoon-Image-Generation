@@ -52,6 +52,25 @@ CREATE TABLE compare_cases(id TEXT PRIMARY KEY, title TEXT NOT NULL, task TEXT N
 CREATE TABLE compare_runs(id TEXT PRIMARY KEY, batchId TEXT NOT NULL, caseId TEXT NOT NULL REFERENCES compare_cases ON DELETE CASCADE, provider TEXT NOT NULL, model TEXT NOT NULL, label TEXT NOT NULL,
   instructionSet TEXT NOT NULL, instructionHash TEXT NOT NULL, status TEXT NOT NULL, reply TEXT, valid INTEGER, ms INTEGER, callId TEXT, error TEXT, scores TEXT, accepted INTEGER, notes TEXT, ratedAt INTEGER,
   revealed INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL);
+`, `
+ALTER TABLE projects ADD COLUMN series TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE projects ADD COLUMN look TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE cards ADD COLUMN profile TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE refs ADD COLUMN slot TEXT NOT NULL DEFAULT '';
+ALTER TABLE refs ADD COLUMN note TEXT NOT NULL DEFAULT '';
+-- How a picture was made, what the critic said, and what the creator asked for.
+ALTER TABLE takes ADD COLUMN recipe TEXT;
+ALTER TABLE takes ADD COLUMN review TEXT;
+ALTER TABLE takes ADD COLUMN direction TEXT;
+ALTER TABLE takes ADD COLUMN note TEXT NOT NULL DEFAULT '';
+-- Simulated publishing: a frozen copy of a chapter, kept on this computer.
+CREATE TABLE releases(id TEXT PRIMARY KEY, projectId TEXT NOT NULL REFERENCES projects ON DELETE CASCADE, chapterId TEXT NOT NULL REFERENCES chapters ON DELETE CASCADE,
+  title TEXT NOT NULL, note TEXT NOT NULL, doc TEXT NOT NULL, chapterRev INTEGER NOT NULL, at INTEGER NOT NULL, endedAt INTEGER);
+CREATE INDEX releases_project ON releases(projectId);
+-- The Visual Reference Library is shared by every project.
+CREATE TABLE library(id TEXT PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL, notes TEXT NOT NULL, tags TEXT NOT NULL, purpose TEXT NOT NULL, source TEXT NOT NULL, credit TEXT NOT NULL,
+  permission TEXT NOT NULL, sample INTEGER NOT NULL DEFAULT 0, mime TEXT, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL);
+CREATE TABLE studio_flags(name TEXT PRIMARY KEY, value TEXT NOT NULL);
 `];
 
 export function openDatabase(file: string) {
@@ -73,14 +92,15 @@ export function openDatabase(file: string) {
   return db;
 }
 
-type Runtime = { db: DatabaseSync; assets: string };
+type Runtime = { db: DatabaseSync; assets: string; library: string };
 const holder = globalThis as typeof globalThis & { __mangaStudio?: Runtime };
 
 export function runtime(): Runtime {
   if (!holder.__mangaStudio) {
     const root = resolve(/* turbopackIgnore: true */ process.env.MANGA_STUDIO_DATA || "runtime");
     const assets = join(root, "assets");
-    mkdirSync(assets, { recursive: true, mode: 0o700 });
+    const library = join(root, "library");
+    for (const folder of [assets, library]) mkdirSync(folder, { recursive: true, mode: 0o700 });
     const db = openDatabase(join(root, "studio.db"));
     // A restart loses contact with running requests. Never replay them: keep any
     // reserved money on hold until it is checked against the provider's record.
@@ -89,7 +109,7 @@ export function runtime(): Runtime {
     db.prepare(`UPDATE ai_calls SET status='unknown', error='The app closed while this was running.', errorCode='restart', endedAt=?,
       costState=CASE costState WHEN 'reserved' THEN 'unconfirmed' ELSE costState END WHERE status='running'`).run(Date.now());
     db.prepare("UPDATE compare_runs SET status='failed', error='The app closed while this was running.' WHERE status IN ('queued','running')").run();
-    holder.__mangaStudio = { db, assets };
+    holder.__mangaStudio = { db, assets, library };
   }
   return holder.__mangaStudio;
 }

@@ -1,3 +1,5 @@
+import { noProfile } from "../domain/cast.ts";
+import { noLook } from "../domain/looks.ts";
 import { randomInt, randomUUID } from "node:crypto";
 import { Invalid } from "../domain/strip.ts";
 import { buildContext, buildTurns, readReply, TASKS, type Reply, type Task } from "../domain/text.ts";
@@ -33,7 +35,7 @@ export function addCases(value: unknown) {
 }
 /** Every model gets exactly the same words. */
 function prepare(c: CompareCase, set: string) {
-  const cards = c.cards.map((x, i): Card => ({ ...x, id: `case-${i}`, projectId: c.id, sort: i, rev: 1, needsReview: false, source: "you", updatedAt: 0 }));
+  const cards = c.cards.map((x, i): Card => ({ ...x, id: `case-${i}`, projectId: c.id, sort: i, rev: 1, needsReview: false, source: "you", updatedAt: 0, profile: noProfile }));
   const context = buildContext({ message: c.message, cards, links: [], selection: [], history: [] }), guide = instructions(set, c.task as Task);
   return { cards, context, guide, turns: buildTurns(guide.text, context, c.message) };
 }
@@ -69,7 +71,7 @@ async function perform(id: string, providerId: string, ready: ReturnType<typeof 
     run("UPDATE compare_runs SET status=?,reply=?,valid=?,callId=?,model=COALESCE(?,model),ms=?,error=? WHERE id=?", status, reply && JSON.stringify(reply), reply ? Number(reply.valid) : null, more.callId ?? null, more.model ?? null, more.ms ?? null, more.error ?? null, id);
   try {
     if (providerId === "offline") {
-      const start = Date.now(), r = await offlineHelper.reply({ message: row.message, cards: ready.cards, context: [] });
+      const start = Date.now(), r = await offlineHelper.reply({ message: row.message, cards: ready.cards, context: [], story: { look: noLook, laidOut: false } });
       finish("done", { ...r, valid: true, problems: [] }, { ms: Date.now() - start });
       return;
     }

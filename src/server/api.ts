@@ -2,77 +2,46 @@ import { randomUUID } from "node:crypto";
 import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SQLInputValue } from "node:sqlite";
+import { guessProfile, isCast, parseProfile } from "../domain/cast.ts";
 import { shortTitle } from "../domain/plan.ts";
 import { emptyStrip, layoutStrip, Invalid, parseStrip, stripAssetIds, type Strip } from "../domain/strip.ts";
-import { CARD_KINDS, REF_ROLES, type Card, type Chapter, type Cover, type ContextItem, type DrawRequest, type Link, type Message, type MessageMeta, type Project,
-  type Proposal, type Reference, type Snapshot, type Take } from "../domain/types.ts";
+import { CARD_KINDS, REF_ROLES, VIEWS, type Card, type Choice, type Cover, type ContextItem, type Link, type Message, type MessageMeta, type Project,
+  type Proposal, type Reference, type Snapshot } from "../domain/types.ts";
+import { artRoutes, drawRequest, lookPicture } from "./art.ts";
 import { deleteFiles, listAssets, readAsset, saveAsset } from "./assets.ts";
 import { all, one, run, runtime, transaction } from "./db.ts";
+import { engineParts } from "./engine/index.ts";
 import { MAX_BYTES } from "./images.ts";
+import { found, HttpError, ids, oneOf, text, title, type Body, type Call, type Route } from "./input.ts";
 import { cancelJob, createJob, listJobs } from "./jobs.ts";
 import { beginCall, callEstimate, listCalls, stopCall, stopCalls } from "./calls.ts";
 import { addCases, cancelBatch, estimate, overview, rate, reveal, startRuns } from "./compare.ts";
 import { instructions } from "./instructions.ts";
-import { offlineHelper } from "./partner.ts";
+import { libraryPicture, libraryRoutes, savePicture } from "./library.ts";
+import { localPartner, localPartners } from "./partners.ts";
+import { publishingRoutes } from "./publishing.ts";
 import { caps, liveEnabled, Refused, settle, spending } from "./spend.ts";
 import { defaultPartner, textProvider, textProviders } from "./text/index.ts";
 import { ProviderRefused } from "./providers/types.ts";
 import { buildContext, buildTurns, readReply, taskFor } from "../domain/text.ts";
-import { imageProvider, nextOutcome, rehearse } from "./providers/index.ts";
+import { imageProvider, nextOutcome, OUTCOMES, rehearse } from "./providers/index.ts";
+import { card, CARD, cards, chapter, CHAPTER, chapters, links, now, project, readLook, readSeries, REF, refs, releases, TAKE, touch, toProject, toTake, type ChapterRow, type ProjectRow, type TakeRow } from "./store.ts";
 
-class HttpError extends Error {
-  status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
-}
-type Body = Record<string, unknown>;
-type Call = { p: string; id: string; sub: string; body: Body; request: Request };
-type Handler = (call: Call) => unknown;
-
-const now = () => Date.now();
-const text = (v: unknown, max: number, name = "Text") => {
-  if (typeof v !== "string") throw new Invalid(`${name} is missing.`);
-  if (v.length > max) throw new Invalid(`${name} is too long. The limit is ${max.toLocaleString("en")} characters.`);
-  return v;
-};
-const title = (v: unknown) => {
-  const value = text(v, 200, "The title").trim();
-  if (!value) throw new Invalid("Give it a title.");
-  return value;
-};
-const oneOf = <T extends string>(v: unknown, values: readonly T[]): T => {
-  if (!values.includes(v as T)) throw new Invalid("That option isn’t available.");
-  return v as T;
-};
-const ids = (v: unknown, max: number) => {
-  if (!Array.isArray(v) || v.length > max || v.some(x => typeof x !== "string")) throw new Invalid("Bad list.");
-  return v as string[];
-};
-function found<T>(row: T | undefined): T {
-  if (!row) throw new HttpError(404, "That no longer exists.");
-  return row;
-}
-type ProjectRow = Omit<Project, "allowed"> & { allowed: string };
-const toProject = (x: ProjectRow): Project => ({ ...x, allowed: JSON.parse(x.allowed) });
-const project = (p: string) => toProject(found(one<ProjectRow>("SELECT * FROM projects WHERE id=?", p)));
-const touch = (p: string) => run("UPDATE projects SET updatedAt=? WHERE id=?", now(), p);
 const nextSort = (table: "cards" | "chapters", p: string) =>
   one<{ n: number }>(`SELECT COALESCE(MAX(sort),0)+1 n FROM ${table} WHERE projectId=?`, p)!.n;
 
-type CardRow = Omit<Card, "needsReview" | "secret"> & { needsReview: number; secret: number };
-const CARD = "id,projectId,kind,title,body,status,sort,rev,needsReview,source,updatedAt,secret";
-const toCard = (r: CardRow): Card => ({ ...r, needsReview: !!r.needsReview, secret: !!r.secret });
-const cards = (p: string) => all<CardRow>(`SELECT ${CARD} FROM cards WHERE projectId=? AND deletedAt IS NULL ORDER BY sort`, p).map(toCard);
-const card = (p: string, id: string) => toCard(found(one<CardRow>(`SELECT ${CARD} FROM cards WHERE id=? AND projectId=?`, id, p)));
 const saveCardVersion = (c: Card) =>
   run("INSERT OR IGNORE INTO card_versions VALUES(?,?,?,?,?,?)", c.id, c.rev, c.title, c.body, c.status, c.updatedAt);
 
 function addCard(p: string, body: Body) {
   const c: Card = { id: randomUUID(), projectId: p, kind: oneOf(body.kind, CARD_KINDS), title: text(body.title ?? "", 200, "The title").trim(),
     body: text(body.body ?? "", 40000), status: oneOf(body.status ?? "idea", ["idea", "canon"]), sort: nextSort("cards", p), rev: 1,
-    needsReview: false, source: oneOf(body.source ?? "you", ["you", "partner"]), updatedAt: now(), secret: body.secret === true };
+    needsReview: false, source: oneOf(body.source ?? "you", ["you", "partner"]), updatedAt: now(), secret: body.secret === true, profile: { values: {}, locked: [] } };
+  // A new character always starts out looking like someone. The creator changes what isn’t right.
+  if (isCast(c.kind)) c.profile = body.profile ? parseProfile(c.kind, body.profile) : { values: guessProfile(c.kind, c.title, c.body), locked: [] };
   if (!c.title && !c.body) throw new Invalid("Write something first.");
   transaction(() => {
-    run(`INSERT INTO cards(${CARD}) VALUES(?,?,?,?,?,?,?,?,0,?,?,?)`, c.id, p, c.kind, c.title || "Untitled", c.body, c.status, c.sort, 1, c.source, c.updatedAt, c.secret ? 1 : 0);
+    run(`INSERT INTO cards(${CARD}) VALUES(?,?,?,?,?,?,?,?,0,?,?,?,?)`, c.id, p, c.kind, c.title || "Untitled", c.body, c.status, c.sort, 1, c.source, c.updatedAt, c.secret ? 1 : 0, JSON.stringify(c.profile));
     saveCardVersion({ ...c, title: c.title || "Untitled" }); touch(p);
   });
   return card(p, c.id);
@@ -91,21 +60,18 @@ function editCard({ p, id, body }: Call) {
       kind: body.kind === undefined ? old.kind : oneOf(body.kind, CARD_KINDS), status: body.status === undefined ? old.status : oneOf(body.status, ["idea", "canon"]),
       sort: typeof body.sort === "number" && Number.isFinite(body.sort) ? body.sort : old.sort,
       needsReview: body.needsReview === false ? false : old.needsReview, secret: typeof body.secret === "boolean" ? body.secret : old.secret };
+    next.profile = parseProfile(next.kind, body.profile ?? old.profile);
     const content = next.title !== old.title || next.body !== old.body || next.status !== old.status || next.kind !== old.kind;
     if (content) flagDependents(p, old, next);
     const rev = content ? old.rev + 1 : old.rev, at = content ? now() : old.updatedAt;
-    run("UPDATE cards SET kind=?,title=?,body=?,status=?,sort=?,needsReview=?,secret=?,rev=?,updatedAt=? WHERE id=?", next.kind, next.title, next.body, next.status,
-      next.sort, next.needsReview ? 1 : 0, next.secret ? 1 : 0, rev, at, id);
+    run("UPDATE cards SET kind=?,title=?,body=?,status=?,sort=?,needsReview=?,secret=?,profile=?,rev=?,updatedAt=? WHERE id=?", next.kind, next.title, next.body, next.status,
+      next.sort, next.needsReview ? 1 : 0, next.secret ? 1 : 0, JSON.stringify(next.profile), rev, at, id);
     if (content) saveCardVersion({ ...next, rev, updatedAt: at });
     touch(p);
     return card(p, id);
   });
 }
 
-type ChapterRow = Chapter & { doc: string };
-const CHAPTER = "id,projectId,title,sort,rev,updatedAt";
-const chapter = (p: string, id: string) => found(one<ChapterRow>(`SELECT ${CHAPTER},doc FROM chapters WHERE id=? AND projectId=? AND deletedAt IS NULL`, id, p));
-const chapters = (p: string) => all<Chapter>(`SELECT ${CHAPTER} FROM chapters WHERE projectId=? AND deletedAt IS NULL ORDER BY sort`, p);
 function checkedStrip(p: string, value: unknown): Strip {
   const doc = parseStrip(value);
   for (const id of new Set(stripAssetIds(doc))) {
@@ -140,7 +106,6 @@ function saveChapter({ p, id, body }: Call) {
   });
 }
 
-const links = (p: string) => all<Link>("SELECT id,fromId,toId,label FROM links WHERE projectId=?", p);
 type MessageRow = Omit<Message, "context" | "proposals" | "meta"> & { context: string; proposals: string; meta: string };
 const toMessage = (m: MessageRow): Message => ({ id: m.id, role: m.role, text: m.text, at: m.at, context: JSON.parse(m.context), proposals: JSON.parse(m.proposals), meta: JSON.parse(m.meta) });
 const messages = (p: string) => all<MessageRow>("SELECT * FROM (SELECT * FROM messages WHERE projectId=? ORDER BY at DESC, rowid DESC LIMIT 200) ORDER BY at", p).map(toMessage);
@@ -165,17 +130,36 @@ function compose(p: string, message: string, selection: ContextItem[], again = f
   const context = buildContext({ message, cards: cards(p), links: links(p), selection, history, sceneIds }), guide = instructions(process.env.PARTNER_INSTRUCTIONS || "starter", taskFor(message, selection));
   return { context, guide, turns: buildTurns(guide.text, context, message) };
 }
-const choice = (p: string) => { const { partnerId } = project(p); return partnerId === "offline" ? null : textProvider(partnerId); };
+const choice = (p: string) => { const { partnerId } = project(p); return localPartner(partnerId) ? null : textProvider(partnerId); };
 const MAX_MESSAGE = 20000;
-async function talk(p: string, value: unknown, rawContext: unknown, how: { key?: unknown; offline?: boolean; again?: boolean } = {}) {
+/** A new scene is connected to everyone it names, so their looks and canon follow it into every drawing. */
+function linkScene(p: string, scene: Card) {
+  if (scene.kind !== "scene") return;
+  for (const c of cards(p)) if (c.id !== scene.id && isCast(c.kind) && c.title.split(/\s+/).some(w => w.length > 2 && !/^(the|and|old|mr|mrs)$/i.test(w) && scene.body.includes(w))) run("INSERT OR IGNORE INTO links VALUES(?,?,?,?,?)", randomUUID(), p, scene.id, c.id, "appears in");
+}
+function markPicked(p: string, pick: Choice) {
+  const m = messages(p).findLast(x => x.meta?.choices?.some(c => c.id === pick.id));
+  if (m) run("UPDATE messages SET meta=? WHERE id=?", JSON.stringify({ ...m.meta, picked: pick.id }), m.id);
+}
+async function talk(p: string, value: unknown, rawContext: unknown, how: { key?: unknown; offline?: boolean; again?: boolean; pick?: unknown } = {}) {
   const message = text(value, MAX_MESSAGE, "The message").trim(), context = readContext(rawContext);
   if (!message) throw new Invalid("Write a message before sending.");
   const service = how.offline ? null : choice(p);
   if (!service) {
+    const partner = localPartner(how.offline ? "offline" : project(p).partnerId) ?? localPartner("offline")!, last = messages(p).findLast(m => m.role === "partner");
+    const pick = how.pick ? found(messages(p).flatMap(m => m.meta?.choices ?? []).find(c => c.id === how.pick)) : null;
     if (!how.again) addMessage(p, "you", message, context, []);
-    const reply = await offlineHelper.reply({ message, cards: cards(p), context });
-    touch(p);
-    return [addMessage(p, "partner", reply.text, [], reply.proposals, now() + 1, { via: { name: offlineHelper.info.name, cost: 0, ms: 0 } })];
+    const x = project(p), sceneIds = new Set(cards(p).filter(c => c.kind === "scene").map(c => c.id)), laidOut = chapters(p).some(c => (JSON.parse(chapter(p, c.id).doc) as Strip).sequences.some(q => q.sceneId && sceneIds.has(q.sceneId)));
+    const reply = await partner.reply({ message, cards: cards(p), context, story: { look: x.look, laidOut }, pick, asked: last?.meta?.ask });
+    return transaction(() => {
+      // The creator chose or wrote these, so they go on the board at once, as ideas.
+      const added = (reply.add ?? []).map((a): Proposal => { const made = addCard(p, { ...a, source: pick ? "partner" : "you", ...(a.values ? { profile: { values: a.values, locked: [] } } : {}) }); linkScene(p, made);
+        return { id: randomUUID(), state: "accepted", type: "card", kind: made.kind, title: made.title, body: made.body, cardId: made.id }; });
+      if (reply.look) run("UPDATE projects SET look=? WHERE id=?", JSON.stringify(readLook({ id: reply.look }, x.look)), p);
+      if (pick) markPicked(p, pick);
+      touch(p);
+      return [addMessage(p, "partner", reply.text, [], [...added, ...reply.proposals], now() + 1, { via: { name: partner.info.name, cost: 0, ms: 0 }, ...(reply.choices ? { choices: reply.choices } : {}), ...(reply.ask ? { ask: reply.ask } : {}) })];
+    });
   }
   const { context: story, guide, turns } = compose(p, message, context, how.again), { info } = service;
   // Permission is read again here, so taking it back stops the very next message.
@@ -192,22 +176,17 @@ async function talk(p: string, value: unknown, rawContext: unknown, how: { key?:
     : addMessage(p, "partner", `${info.name} answered in a form the app couldn’t read.`, [], [], now() + 1, { via, problem: { code: "unreadable", held: false } })];
 }
 
-type RefRow = Reference & { projectId: string };
-const REF = "id,cardId,assetId,role,label,status,replacesId,createdAt";
-const refs = (p: string) => all<Reference>(`SELECT ${REF} FROM refs WHERE projectId=? ORDER BY createdAt`, p);
-const TAKE = "id,panelId,jobId,assetId,tone,source,rough,status,createdAt";
-type TakeRow = Omit<Take, "rough"> & { rough: number };
-const toTake = (t: TakeRow): Take => ({ ...t, rough: !!t.rough });
+export type RefRow = Reference & { projectId: string };
 
 function snapshot(p: string): Snapshot {
   return { project: project(p), cards: cards(p), links: links(p), assets: listAssets(p),
-    references: refs(p), chapters: chapters(p), messages: messages(p), provider: imageProvider().info, partner: choice(p) ? { id: choice(p)!.info.id, name: choice(p)!.info.name, offline: false } : offlineHelper.info,
-    partners: [{ ...offlineHelper.info, company: "", model: "rules", paid: false, terms: "", blocked: null }, ...textProviders().map(t => ({ ...t.info, offline: false, blocked: t.blocked() ?? (t.info.paid && !liveEnabled() ? "Paid AI is switched off" : null) }))],
-    answering: !!one("SELECT 1 FROM ai_calls WHERE projectId=? AND purpose='chat' AND status='running'", p) };
+    references: refs(p), chapters: chapters(p), messages: messages(p), provider: imageProvider().info, partner: choice(p) ? { id: choice(p)!.info.id, name: choice(p)!.info.name, offline: false } : (localPartner(project(p).partnerId) ?? localPartner("offline")!).info,
+    partners: [...localPartners.map(x => ({ ...x.info, company: "", model: "rules", paid: false, terms: "", blocked: null })), ...textProviders().map(t => ({ ...t.info, offline: false, blocked: t.blocked() ?? (t.info.paid && !liveEnabled() ? "Paid AI is switched off" : null) }))],
+    answering: !!one("SELECT 1 FROM ai_calls WHERE projectId=? AND purpose='chat' AND status='running'", p), releases: releases(p), engine: engineParts() };
 }
 async function duplicate(p: string) {
   const source = project(p), table = (name: string) => all<Record<string, SQLInputValue>>(`SELECT * FROM ${name} WHERE projectId=?`, p);
-  const names = ["assets", "cards", "links", "refs", "chapters", "messages", "takes"];
+  const names = ["assets", "cards", "links", "refs", "chapters", "messages", "takes", "releases"];
   const rows = Object.fromEntries(names.map(name => [name, table(name)]));
   const map = new Map<string, string>([[p, randomUUID()]]);
   const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
@@ -218,7 +197,7 @@ async function duplicate(p: string) {
   try {
     transaction(() => {
       // Permission to share isn't copied. The copy starts private.
-      run("INSERT INTO projects(id,title,status,createdAt,updatedAt,view,chapterId,partnerId) VALUES(?,?,'active',?,?,?,?,'offline')", map.get(p)!, `${source.title} (copy)`.slice(0, 200), now(), now(), source.view, source.chapterId ? swap(source.chapterId) : null);
+      run("INSERT INTO projects(id,title,status,createdAt,updatedAt,view,chapterId,partnerId,series,look) VALUES(?,?,'active',?,?,?,?,?,?,?)", map.get(p)!, `${source.title} (copy)`.slice(0, 200), now(), now(), source.view, source.chapterId ? swap(source.chapterId) : null, localPartner(source.partnerId) ? source.partnerId : defaultPartner(), swap(JSON.stringify(source.series)), JSON.stringify(source.look));
       for (const name of names) for (const row of rows[name]) {
         const keys = Object.keys(row);
         run(`INSERT INTO ${name}(${keys}) VALUES(${keys.map(() => "?")})`, ...keys.map(k => k === "sha256" ? row[k] : swap(row[k])));
@@ -234,21 +213,6 @@ async function duplicate(p: string) {
   return { id: map.get(p) };
 }
 
-function drawRequest(value: unknown): DrawRequest {
-  const r = (value ?? {}) as Body, n = (v: unknown, low: number, high: number) => {
-    if (typeof v !== "number" || !(v >= low && v <= high)) throw new Invalid("Bad drawing settings.");
-    return v;
-  };
-  const method = oneOf(r.method, ["direct", "rough", "refine", "region"]), area = r.region as Body | null;
-  const request: DrawRequest = { method, brief: text(r.brief, 20000, "The brief").trim(), count: Math.round(n(r.count, 1, 8)), referenceIds: ids(r.referenceIds, 16),
-    cardIds: ids(r.cardIds, 40), parentTakeId: r.parentTakeId == null ? null : text(r.parentTakeId, 64), width: Math.round(n(r.width, 16, 4000)),
-    height: Math.round(n(r.height, 16, 20000)), region: area ? { x: n(area.x, 0, 1), y: n(area.y, 0, 1), w: n(area.w, .01, 1), h: n(area.h, .01, 1) } : null };
-  if (!request.brief) throw new Invalid("Describe the picture first.");
-  if (method === "region" && !request.region) throw new Invalid("Mark the area to change first.");
-  if ((method === "region" || method === "refine") && !request.parentTakeId) throw new Invalid("Choose a take to work from first.");
-  return request;
-}
-
 /** The top of the chapter in miniature, or the story's own words while there are no pictures. */
 function cover(p: Project): Cover {
   const row = p.chapterId ? one<{ doc: string }>("SELECT doc FROM chapters WHERE id=? AND deletedAt IS NULL", p.chapterId) : undefined;
@@ -262,7 +226,8 @@ function cover(p: Project): Cover {
 
 const batchOf = (b: Body) => ({ caseId: text(b.caseId, 64), providerIds: ids(b.providerIds, 8), set: text(b.set ?? "starter", 100), repeats: Number(b.repeats ?? 1) });
 const P = "/projects/:p";
-const routes: [string, string, Handler][] = [
+const routes: Route[] = [
+  ...libraryRoutes, ...artRoutes, ...publishingRoutes,
   ["GET", "/home", () => ({ provider: imageProvider().info, projects: all<ProjectRow>(`SELECT p.*,
       (SELECT COUNT(*) FROM chapters c WHERE c.projectId=p.id AND c.deletedAt IS NULL) chapterCount,
       (SELECT title FROM chapters c WHERE c.id=p.chapterId) chapterTitle FROM projects p ORDER BY updatedAt DESC`).map(toProject).map(x => ({ ...x, cover: cover(x) })) })],
@@ -274,7 +239,7 @@ const routes: [string, string, Handler][] = [
       run("UPDATE projects SET chapterId=? WHERE id=?", addChapter(id, "Chapter 1"), id);
     });
     // A real model can take a minute. Open the project at once and let the reply arrive there.
-if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline") await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); }
+    if (idea) { const reply = talk(id, idea, []); if (localPartner(defaultPartner())) await reply; else reply.catch(e => console.error("Partner:", (e as Error).message)); }
     return { id };
   }],
   ["GET", P, ({ p }) => snapshot(p)],
@@ -282,8 +247,8 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
     const old = project(p);
     if (body.chapterId !== undefined) chapter(p, text(body.chapterId, 64));
     if (body.partnerId !== undefined) {
-      const id = text(body.partnerId, 64), service = id === "offline" ? null : textProvider(id);
-      if (id !== "offline" && !service) throw new Invalid("That partner isn’t available.");
+      const id = text(body.partnerId, 64), service = localPartner(id) ? null : textProvider(id);
+      if (!localPartner(id) && !service) throw new Invalid("That partner isn’t available.");
       const allowed = new Set(old.allowed);
       if (body.allow === false) allowed.delete(text(body.revoke ?? id, 64));
       if (service && body.allow === true) allowed.add(id);
@@ -293,9 +258,9 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
       return project(p);
     }
     const next = { title: body.title === undefined ? old.title : title(body.title), status: body.status === undefined ? old.status : oneOf(body.status, ["active", "archived", "trashed"]),
-      view: body.view === undefined ? old.view : oneOf(body.view, ["map", "refs", "workshop", "read"]), chapterId: (body.chapterId as string | undefined) ?? old.chapterId };
+      view: body.view === undefined ? old.view : oneOf(body.view, VIEWS), chapterId: (body.chapterId as string | undefined) ?? old.chapterId, series: body.series === undefined ? old.series : readSeries(p, body.series, old.series), look: body.look === undefined ? old.look : readLook(body.look, old.look) };
     // Looking around is not an edit, so it leaves the "last edited" time alone.
-    run("UPDATE projects SET title=?,status=?,view=?,chapterId=?,updatedAt=? WHERE id=?", next.title, next.status, next.view, next.chapterId, body.title === undefined ? old.updatedAt : now(), p);
+    run("UPDATE projects SET title=?,status=?,view=?,chapterId=?,series=?,look=?,updatedAt=? WHERE id=?", next.title, next.status, next.view, next.chapterId, JSON.stringify(next.series), JSON.stringify(next.look), [body.title, body.series, body.look].every(v => v === undefined) ? old.updatedAt : now(), p);
     return project(p);
   }],
   ["DELETE", P, async ({ p, body }) => {
@@ -339,8 +304,8 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
     const old = body.replacesId ? found(one<RefRow>("SELECT * FROM refs WHERE id=? AND projectId=?", text(body.replacesId, 64), p)) : null;
     // The old picture stays on file, so a replacement can always be undone.
     if (old) run("UPDATE refs SET status='replaced' WHERE id=?", old.id);
-    run(`INSERT INTO refs(${REF},projectId) VALUES(?,?,?,?,?,'idea',?,?,?)`, id, old ? old.cardId : cardId, assetId, old ? old.role : oneOf(body.role ?? "other", REF_ROLES),
-      old ? old.label : text(body.label ?? "", 200), old?.id ?? null, now(), p);
+    run(`INSERT INTO refs(${REF},projectId) VALUES(?,?,?,?,?,'idea',?,?,?,?,?)`, id, old ? old.cardId : cardId, assetId, old ? old.role : oneOf(body.role ?? "other", REF_ROLES),
+      old ? old.label : text(body.label ?? "", 200), old?.id ?? null, now(), old?.slot ?? "", old?.note ?? text(body.note ?? "", 500), p);
     touch(p);
     return refs(p);
   })],
@@ -353,8 +318,8 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
       for (let grew = true; grew;) { grew = false; for (const r of list) if (!family.has(r.id) && (r.replacesId && family.has(r.replacesId) || list.some(o => family.has(o.id) && o.replacesId === r.id))) { family.add(r.id); grew = true; } }
       for (const other of family) run("UPDATE refs SET status='replaced' WHERE id=?", other);
     }
-    run("UPDATE refs SET status=?,role=?,label=?,cardId=? WHERE id=?", body.restore === true ? "idea" : status, body.role === undefined ? old.role : oneOf(body.role, REF_ROLES),
-      body.label === undefined ? old.label : text(body.label, 200), body.cardId === undefined ? old.cardId : body.cardId === null ? null : card(p, text(body.cardId, 64)).id, id);
+    run("UPDATE refs SET status=?,role=?,label=?,note=?,cardId=? WHERE id=?", body.restore === true ? "idea" : status, body.role === undefined ? old.role : oneOf(body.role, REF_ROLES),
+      body.label === undefined ? old.label : text(body.label, 200), body.note === undefined ? old.note : text(body.note, 500), body.cardId === undefined ? old.cardId : body.cardId === null ? null : card(p, text(body.cardId, 64)).id, id);
     touch(p);
     return refs(p);
   })],
@@ -388,7 +353,7 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
     return { ...chapter(p, id), doc: JSON.parse(version.doc) };
   })],
 
-  ["POST", `${P}/messages`, ({ p, body }) => talk(p, body.text, body.context ?? [], { key: body.key, offline: body.offline === true, again: body.again === true })],
+  ["POST", `${P}/messages`, ({ p, body }) => talk(p, body.text, body.context ?? [], { key: body.key, offline: body.offline === true, again: body.again === true, pick: body.pick })],
   ["POST", `${P}/messages/stop`, ({ p }) => { stopCalls(p); return {}; }],
   ["POST", `${P}/preview`, ({ p, body }) => {
     const message = text(body.text ?? "", MAX_MESSAGE).trim(), { context, guide, turns } = compose(p, message, readContext(body.context ?? [])), service = choice(p);
@@ -407,16 +372,8 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
   ["POST", `${P}/takes`, ({ p, body }) => {
     const assetId = text(body.assetId, 64), id = randomUUID();
     found(one("SELECT 1 FROM assets WHERE id=? AND projectId=?", assetId, p));
-    run(`INSERT INTO takes(${TAKE},projectId) VALUES(?,?,NULL,?,0,'import',0,'new',?,?)`, id, text(body.panelId, 64), assetId, now(), p);
+    run(`INSERT INTO takes(${TAKE},projectId) VALUES(?,?,NULL,?,0,'import',0,'new',?,NULL,NULL,'',?)`, id, text(body.panelId, 64), assetId, now(), p);
     return toTake(one<TakeRow>(`SELECT ${TAKE} FROM takes WHERE id=?`, id)!);
-  }],
-  ["PATCH", `${P}/takes/:id`, ({ p, id, body }) => {
-    const take = found(one<TakeRow>(`SELECT ${TAKE} FROM takes WHERE id=? AND projectId=?`, id, p)), status = oneOf(body.status, ["new", "accepted", "rejected"]);
-    transaction(() => {
-      if (status === "accepted") run("UPDATE takes SET status='new' WHERE panelId=? AND status='accepted'", take.panelId);
-      run("UPDATE takes SET status=? WHERE id=?", status, id);
-    });
-    return {};
   }],
   ["POST", `${P}/estimate`, ({ body }) => ({ ceiling: imageProvider().info.paid ? imageProvider().ceiling(drawRequest(body.request)) : 0 })],
   ["POST", `${P}/jobs`, ({ p, body }) => {
@@ -428,7 +385,7 @@ if (idea) { const reply = talk(id, idea, []); if (defaultPartner() === "offline"
 
   ["GET", "/usage", () => ({ provider: imageProvider().info, live: liveEnabled(), caps: caps(), spending: spending(), jobs: listJobs(), calls: listCalls(), models: textProviders().map(t => ({ ...t.info, price: t.price, priceChecked: t.priceChecked, effort: t.effort, maxOutput: t.maxOutput, blocked: t.blocked(), canCheck: !!t.check })), rehearsal: nextOutcome(),
     takes: all<{ jobId: string }>(`SELECT ${TAKE} FROM takes WHERE jobId IS NOT NULL`), titles: Object.fromEntries(all<Project>("SELECT id,title FROM projects").map(x => [x.id, x.title])) })],
-  ["POST", "/usage/rehearse", ({ body }) => { rehearse(oneOf(body.outcome, ["ok", "fail", "lost"])); return {}; }],
+  ["POST", "/usage/rehearse", ({ body }) => { rehearse(oneOf(body.outcome, OUTCOMES)); return {}; }],
   ["POST", "/usage/check/:id", async ({ id }) => {
     const service = textProvider(id);
     if (!service?.check) throw new Invalid("There’s nothing to check.");
@@ -475,6 +432,10 @@ export async function handle(request: Request): Promise<Response> {
       return new Response(new Uint8Array(bytes), { headers: { "content-type": asset.mime, "x-content-type-options": "nosniff",
         "cache-control": "private, max-age=31536000, immutable", "content-security-policy": "default-src 'none'; sandbox" } });
     }
+    const picture = (type: string, bytes: Buffer, cache: string) => new Response(new Uint8Array(bytes), { headers: { "content-type": type, "x-content-type-options": "nosniff", "cache-control": cache, "content-security-policy": "default-src 'none'; sandbox" } });
+    if (request.method === "GET" && parts[0] === "library" && parts[2] === "picture" && parts.length === 3) { const { mime, bytes } = await libraryPicture(parts[1]); return picture(mime, bytes, "no-cache"); }
+    if (request.method === "POST" && parts[0] === "library" && parts[2] === "picture" && parts.length === 3) return Response.json(await savePicture(parts[1], await limited(request, MAX_BYTES)));
+    if (request.method === "GET" && parts[0] === "projects" && parts[2] === "looks" && parts.length === 4) { project(parts[1]); return picture("image/webp", await lookPicture(parts[1], parts[3]), "private, max-age=60"); }
     if (request.method === "POST" && parts[0] === "projects" && parts[2] === "assets" && parts.length === 3) {
       project(parts[1]);
       const bytes = await limited(request, MAX_BYTES), name = decodeURIComponent(request.headers.get("x-file-name") ?? "Picture");
