@@ -1,6 +1,6 @@
 # House styles: first three
 
-**Status: recipes ready. No pictures made from this page yet.**
+**Status: one test picture made for each style (pictures 13 to 15). Waiting for founder review.**
 
 Decision: build our own styles instead of chasing an exact match to an existing series. No series, artist or character names go into any prompt, and no one else's artwork is attached.
 

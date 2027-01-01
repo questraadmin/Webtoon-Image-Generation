@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw one tall, full-colour picture for a vertical-scroll comic. One single picture, not a page of panels.\n\nGenzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.\n\nHe kneels in tall grass, seen from the front and slightly to one side, from close enough to read his face, with open sky above him. His closed sword lies in the grass beside him. He holds a worn strip of a child's blue cloth in both hands, and his head is bowed over it. The burn scar on the back of his right hand is visible.\n\nWe should feel that he kept his rule and it broke him. Show it through his face, his hands and the empty space around him. Keep it quiet and simple.\n\nThe attached picture shows who he is and is the starting point for the drawing style. Keep his face, hair, beard, patched rust robe and burn scar. Do not copy its pose or plain background.\n\nStyle: rough, shaky, hand-held pen lines that jump from thin to thick, overshoot and break, messiest in the clothes, hands and grass. The face stays simple: few lines, heavy eyelids, flat skin with one hard-edged shadow. Large solid black shapes swallow parts of him and the ground. Deep teal takes over the whole picture, sky included; his rust robe is the one strong accent. Hard, low light catches one side of him in cold teal and the other edge in thin violet, as real light falling across him, not loose patches of colour. Dry-brush ink marks in the sky. Slightly tilted view.\n\nNo words, speech bubbles or borders.",
+  "seconds": 38.7,
+  "attached": [
+    {
+      "name": "picture-12.png",
+      "sha256": "074e755c6556564b1accc73d7af66f2a6554c6ce9bd933fffa3b05b95a83b273"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1898,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 362
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3270
+  },
+  "created": 1798821484
+}
