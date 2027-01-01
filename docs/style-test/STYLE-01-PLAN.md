@@ -217,3 +217,26 @@ Colour: flat and cold. Pale, greyish skin. Dark, dull, brownish-rust robe, not b
 
 Plain, cold mid-grey background. No words, labels or borders.
 ```
+
+### 10. Genzo, fourth try: bold cover look
+**Attached:** picture 8 (the cleanest face)
+
+Written after looking at official covers and promotional art on viz.com. Those images were only looked at: they are not stored in this project and were not sent to the image AI. They corrected the earlier guesses: the colour is strong, not drained; faces are clean, with rough ink kept for clothes, hands and shadows; poses are twisted, with large hands and unusual angles.
+
+```text
+Draw one bold, full-colour manga cover illustration of the man in the attached character picture. One single figure, no panels.
+
+Who he is: keep his long narrow face, short rough dark hair with grey streaks, grey stubble, the burn scar across the back of his right hand, the patched rust robe, dark trousers and the sword with worn blue cloth around its handle. He is a worn-out man in his late 40s, older than in the attached picture. Do not copy the attached picture's pose, layout, plain background or soft flat colours.
+
+Pose and camera: seen from a high, slightly tilted angle, close enough that he fills the picture from the knees up. His shoulders are hunched and his body twists. His burned right hand reaches across towards the sword at his left hip and is the closest thing to us: large, bony and tense, the fingers spread and not yet touching the handle. His head is low and he looks up at us from under his brow. He is holding himself back.
+
+Face: clean, simple manga shapes with large empty areas. Sharp eyes with a heavy black upper lid, a lot of white showing and a small iris. A tiny, simple nose and a short, hard mouth. Show his age with hollow cheeks, a tired line under each eye, plenty of grey hair and only two or three strong ink marks. Stubble is a few quick flecks. No realistic wrinkles and no realistic skin.
+
+Ink: confident, rough pen lines that change quickly from thin to thick. Keep the face mostly clean. Put the rough, broken lines and short hatching in the clothes, hands and shadow edges only. Angular folds.
+
+Colour: strong and bold, painted quickly in flat, hard-edged shapes. Warm skin with one or two clear blocks of darker, orange-brown shadow. A deep blood-rust robe. The shadows in the clothes are big solid black shapes, cut by a few sharp streaks of deep teal and violet light.
+
+Background: one flat, deep teal colour with rough black ink splashes and brush marks. No scenery.
+
+No words, title, logo or borders.
+```

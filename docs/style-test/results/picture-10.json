@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw one bold, full-colour manga cover illustration of the man in the attached character picture. One single figure, no panels.\n\nWho he is: keep his long narrow face, short rough dark hair with grey streaks, grey stubble, the burn scar across the back of his right hand, the patched rust robe, dark trousers and the sword with worn blue cloth around its handle. He is a worn-out man in his late 40s, older than in the attached picture. Do not copy the attached picture's pose, layout, plain background or soft flat colours.\n\nPose and camera: seen from a high, slightly tilted angle, close enough that he fills the picture from the knees up. His shoulders are hunched and his body twists. His burned right hand reaches across towards the sword at his left hip and is the closest thing to us: large, bony and tense, the fingers spread and not yet touching the handle. His head is low and he looks up at us from under his brow. He is holding himself back.\n\nFace: clean, simple manga shapes with large empty areas. Sharp eyes with a heavy black upper lid, a lot of white showing and a small iris. A tiny, simple nose and a short, hard mouth. Show his age with hollow cheeks, a tired line under each eye, plenty of grey hair and only two or three strong ink marks. Stubble is a few quick flecks. No realistic wrinkles and no realistic skin.\n\nInk: confident, rough pen lines that change quickly from thin to thick. Keep the face mostly clean. Put the rough, broken lines and short hatching in the clothes, hands and shadow edges only. Angular folds.\n\nColour: strong and bold, painted quickly in flat, hard-edged shapes. Warm skin with one or two clear blocks of darker, orange-brown shadow. A deep blood-rust robe. The shadows in the clothes are big solid black shapes, cut by a few sharp streaks of deep teal and violet light.\n\nBackground: one flat, deep teal colour with rough black ink splashes and brush marks. No scenery.\n\nNo words, title, logo or borders.",
+  "seconds": 38.7,
+  "attached": [
+    {
+      "name": "picture-8.png",
+      "sha256": "ba880316c32be79af8cdf5067f86ef77afc216c7a643fdafadd2444f794dd828"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1987,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 451
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3359
+  },
+  "created": 1798820294
+}
