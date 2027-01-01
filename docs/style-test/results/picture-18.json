@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw one tall, full-colour picture that looks exactly like a still frame from a Japanese anime. One single picture, not a page of panels.\n\nGenzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.\n\nHe kneels in tall grass, seen from the waist up, turned slightly to one side. He holds a worn strip of a child's blue cloth against his chest with both hands, the burn scar visible on the back of his right hand. He has just lifted his head and looks past us into the distance, so his whole face and both eyes are clearly visible. The handle of his closed sword shows in the grass beside him.\n\nWe should feel that he kept his rule and it broke him. Show it in his eyes and hands. No tears. Keep it quiet and simple.\n\nThe attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black hair with grey streaks, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.\n\nThe character must be drawn the way anime characters are: simplified anime face and proportions, large clear eyes, tiny nose, small simple mouth, hair in clean shaped clumps and flat cel shading. Not realistic, not semi-realistic, not a textured illustration. Show his age with the beard, the grey in his hair, slightly hollow cheeks and one line under each eye.\n\nAnime look: a recent, emotional romance-drama anime film. Very thin, soft, dark brown lines. Large, glossy, beautiful eyes with layered colour, several small reflections and fine lashes. Smooth, clean skin with flat colour, light soft-edged shadows and a faint warm blush. Clear, bright, fresh colour: brilliant blue and pink evening sky, sunlit green grass. Extremely detailed, luminous background with towering clouds and sharp beams of light. Digital film finish: gentle lens flare, sparkling light in the grass, soft blur in the distance.\n\nNo words, subtitles, logos, signatures or borders.",
+  "seconds": 38.4,
+  "attached": [
+    {
+      "name": "picture-12.png",
+      "sha256": "074e755c6556564b1accc73d7af66f2a6554c6ce9bd933fffa3b05b95a83b273"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1998,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 462
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3370
+  },
+  "created": 1798821817
+}
