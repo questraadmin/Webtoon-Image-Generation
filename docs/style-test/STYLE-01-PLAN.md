@@ -198,3 +198,22 @@ Line work: thin, loose, quick pen lines instead of thick, heavy outlines. Lines 
 
 No words, labels or borders.
 ```
+
+### 9. Genzo, third try: dark ink with an anime face
+**Attached:** picture 7 (the first styled version)
+
+Founder feedback on picture 8: it was moving away from the look. It lost the rough ink, the blacks and his age. This goes back to picture 7 and keeps its weight, with a stylised face and colder light.
+
+```text
+Redraw the attached character picture so it feels like a dark, modern supernatural-action manga printed in colour: raw, tense and a little unsettling. Keep the same man, the same layout and pose, his hair shape and grey streaks, burned right hand, patched robe and sword.
+
+Face: stylised manga, not realistic and not a clean, pretty anime face. Long, gaunt and angular, with sharp cheekbones, hollow cheeks and a pointed jaw. Narrow, sharp eyes with thick black upper lids, small irises with no shine, and dark, sunken shadows around them, scratched in with a few quick strokes. A simple, sharp nose and a thin, tight mouth. He must clearly look like a worn-out man in his late 40s: show it with the hollow cheeks, heavy eyes, two or three sharp lines and plenty of grey in his hair and stubble, not with many small wrinkles. His look is quiet and dangerous, with grief underneath.
+
+Ink: rough, fast and nervous, as if drawn by hand with a scratchy pen. Lines jump from very thin to thick, overshoot at the corners and sometimes double up or break. Patches of quick, uneven slanted hatching on the shadowed side of the face, the neck, the hands and the folds. Solid black in the hair, the eye shadows, the collar and the deepest folds. Leave other areas almost empty, so the black stands out.
+
+Body: tall and lean, with long limbs, large bony hands and slightly exaggerated, angular shapes.
+
+Colour: flat and cold. Pale, greyish skin. Dark, dull, brownish-rust robe, not bright red. Cold blue-grey shadows with hard edges. One dim light from the left, leaving the right side of his face mostly in black shadow.
+
+Plain, cold mid-grey background. No words, labels or borders.
+```

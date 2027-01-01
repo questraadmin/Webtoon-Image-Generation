@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Redraw the attached character picture so it feels like a dark, modern supernatural-action manga printed in colour: raw, tense and a little unsettling. Keep the same man, the same layout and pose, his hair shape and grey streaks, burned right hand, patched robe and sword.\n\nFace: stylised manga, not realistic and not a clean, pretty anime face. Long, gaunt and angular, with sharp cheekbones, hollow cheeks and a pointed jaw. Narrow, sharp eyes with thick black upper lids, small irises with no shine, and dark, sunken shadows around them, scratched in with a few quick strokes. A simple, sharp nose and a thin, tight mouth. He must clearly look like a worn-out man in his late 40s: show it with the hollow cheeks, heavy eyes, two or three sharp lines and plenty of grey in his hair and stubble, not with many small wrinkles. His look is quiet and dangerous, with grief underneath.\n\nInk: rough, fast and nervous, as if drawn by hand with a scratchy pen. Lines jump from very thin to thick, overshoot at the corners and sometimes double up or break. Patches of quick, uneven slanted hatching on the shadowed side of the face, the neck, the hands and the folds. Solid black in the hair, the eye shadows, the collar and the deepest folds. Leave other areas almost empty, so the black stands out.\n\nBody: tall and lean, with long limbs, large bony hands and slightly exaggerated, angular shapes.\n\nColour: flat and cold. Pale, greyish skin. Dark, dull, brownish-rust robe, not bright red. Cold blue-grey shadows with hard edges. One dim light from the left, leaving the right side of his face mostly in black shadow.\n\nPlain, cold mid-grey background. No words, labels or borders.",
+  "seconds": 36.9,
+  "attached": [
+    {
+      "name": "picture-7.png",
+      "sha256": "2e5f7539ca49c3091e3676a9ab2edef2b394275c4c24b6fe3c6f1d8ab9c180a4"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1934,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 398
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3306
+  },
+  "created": 1798819925
+}
