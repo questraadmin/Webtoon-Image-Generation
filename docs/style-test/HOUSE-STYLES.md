@@ -113,3 +113,37 @@ Style: quiet, minimal illustrated look, like a modern screen print. Very few lin
 
 No words, speech bubbles or borders.
 ```
+
+## Painterly and cinematic
+**Best for:** Adventure, fantasy, coming-of-age, big journeys  
+**Feels:** Alive, hopeful, full of wonder
+
+Based on the look of the founder's original Storyboard Lab pictures and Test 06. Technique only: those pictures have unverified rights and carry other artists' marks, so they are **not attached**.
+
+| Ingredient | Recipe |
+|---|---|
+| Lines | Almost none; shapes are made with visible brush strokes |
+| Faces | Painted in a few clean planes, simplified and appealing |
+| Shadows | Blue-violet, never plain black |
+| Colour | Rich, natural and sunlit |
+| Light | Low golden sun with a bright edge of light |
+| Space | Big skies, sculpted clouds, real distance |
+
+### 16. Painterly and cinematic: test picture
+**Attached:** picture 12
+
+```text
+Draw one tall, full-colour picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.
+
+He kneels in tall grass, seen from the front and slightly to one side, from close enough to read his face, with open sky above him. His closed sword lies in the grass beside him. He holds a worn strip of a child's blue cloth in both hands, and his head is bowed over it. The burn scar on the back of his right hand is visible.
+
+We should feel that he kept his rule and it broke him. Show it through his face, his hands and the empty space around him. Keep it quiet and simple.
+
+The attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black and grey hair, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.
+
+Style: painterly, cinematic adventure illustration, like finished concept art for an animated film. Forms are built from confident, visible brush strokes and clear planes of light and shadow, with almost no outlines; only a few thin, dark accents around the eyes, hands and hair. His face is simplified and appealing, painted in a few clean planes, not realistic and not a photo, and still clearly a man in his late 40s. Cloth is painted in broad, angular strokes with crisp edges where the light hits. Rich, natural colour: low golden-orange sun against blue-violet shadows, with a bright rim of light along his hair, shoulders and hands. Large, sculpted clouds fill the sky, and the grass is painted in loose, lively strokes. Sharp detail on his face, hands and the blue cloth; everything further away becomes softer and simpler. Deep sense of distance and wind.
+
+No words, speech bubbles, signatures or borders.
+```
