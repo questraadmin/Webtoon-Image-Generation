@@ -1,6 +1,6 @@
 # Style test: can the AI change style and keep the feeling?
 
-**Status: draft for approval. Nothing has been generated and no money has been spent.**
+**Status: parked. [Style 01](STYLE-01-PLAN.md) goes first; this upload test comes after it. Nothing has been generated and no money has been spent.**
 
 ## What we want to find out
 1. Can it draw the same scene in clearly different styles?

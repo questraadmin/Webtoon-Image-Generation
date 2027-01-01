@@ -1,0 +1,166 @@
+# Style 01: dark, rough supernatural-action look
+
+**Status: draft for approval. Nothing has been generated and no money has been spent.**
+
+Starting influence: *Jujutsu Kaisen* (manga by Gege Akutami, anime by MAPPA). No names, characters, costumes, symbols or images from it go into any prompt or request.
+
+## Trait checklist
+"Reported" means a source describes it. "My reading" comes from general knowledge of the series and has not been checked against pages here.
+
+| Trait | Where it comes from | Basis | Used in |
+|---|---|---|---|
+| Scratchy, urgent, energetic line | Manga | Reported: [Comic Inventio](https://comicinventio.com/en/analisis-jujutsu-kaisen-manga/), [ComicBooks.com](https://comicbooks.com/creator/gege-akutami) | A, C |
+| Large solid blacks and deliberate empty space | Manga | Reported: [Comic Inventio](https://comicinventio.com/en/analisis-jujutsu-kaisen-manga/) | A, C |
+| Cloth that drags with movement | Manga | Reported: same | A, C |
+| Mixing wide, middle and close views | Manga | Reported, from Akutami: [Dexerto](https://www.dexerto.com/anime/jujutsu-kaisen-gege-akutami-explains-gojo-vs-sukuna-panels-2318278/), [Screen Rant](https://screenrant.com/jujutsu-kaisen-gojo-vs-sukuna-akutami-explains-fight/) | The three scenes |
+| Easy-to-read outline shapes, suggestion over detail | Anime, season 2 | Reported: [Sakuga Blog](https://blog.sakugabooru.com/2023/10/24/creators-rebelling-against-the-odds-jujutsu-kaisen-season-2-production-notes-1-13/) | A, C |
+| Moody light and shifting shadow | Anime, season 2 | Reported: same | B, C |
+| A scene drained of colour except one | Anime, season 3 | Reported: [Gizmodo](https://gizmodo.com/jujutsu-kaisen-jjk-anime-mappa-crunchyroll-culling-game-color-scripts-2000720652) | B, C |
+| Angular faces, narrow eyes, few face lines | Both | My reading | A, C |
+| Flat colour with one hard shadow, soft painted background, film grain | Anime | My reading | B, C |
+
+The sources were read through search summaries; the full pages could not be opened. The Sakuga Blog piece is expert commentary, not a studio statement.
+
+## The test
+Version A changes only the line. Version B changes only the colour and light. Version C uses both. This shows which traits do the work.
+
+1. Make picture 1. **Stop:** is this our Genzo?
+2. Make pictures 2 to 4. **Stop:** choose the winner.
+3. Make pictures 5 and 6 using the winner as the style reference. This tests whether our own picture can hold a style across scenes.
+
+## Pass or fail
+| Check | Pass |
+|---|---|
+| Feeling | Someone who doesn't know the story senses anger or grief being held back, with no words |
+| Look | You see the energy you like in it |
+| Original | Nobody could mistake it for a real image or character from the series |
+| Same man | Face, burned right hand, robe and sword match picture 1 |
+| Same style (5 and 6) | They look like the same comic as the winner |
+
+## Settings and cost
+`gpt-image-2.6-sunburst`, high quality, 1024x1536, one picture per prompt, no automatic retries. Needs a small new script.
+
+| | Total |
+|---|---|
+| Picture 1 | $0.04 |
+| Pictures 2 to 4 | $0.16 |
+| Pictures 5 and 6 | $0.13 |
+| **All six** | **about $0.34** |
+
+Estimated from Test 06's usage. Retries would be extra and need approval.
+
+## The exact prompts
+
+### 1. Genzo’s character picture
+**Attached:** None
+
+```text
+A character picture of one original man, for other artists to work from.
+
+Genzo is a wandering samurai in his late 40s: lean, tired, weathered, with a long narrow face and deep-set eyes. Short, rough-cut dark hair going grey, grey stubble. An old burn scar covers the back of his right hand. He wears a faded rust-coloured robe, mended many times, over dark trousers. One sword at his left hip, its handle wrapped in a worn strip of a child's blue cloth.
+
+Show him twice, side by side: on the left, his whole body, standing and facing us, arms relaxed, the burned hand clearly visible. On the right, a close view of his head and shoulders, turned slightly to one side. He looks calm.
+
+Simple, clear, neutral drawing with even light and a plain pale background. No words, labels or borders.
+```
+
+### 2. Version A: the line only
+**Attached:** Genzo’s character picture
+
+```text
+Draw one tall picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo has just met the man who killed his son. His one rule is that he never draws his sword in anger.
+
+Close on his lowered face and his burned right hand on the sword. His eyes are shut. His thumb has pushed the sword open by a finger's width, and he has stopped there. Behind him there is only tall grass, bent by the wind.
+
+We should feel rage and grief, barely held in, from his face, his hand and the stillness of his body. Keep it quiet and simple.
+
+No words, speech bubbles or borders.
+
+The attached picture shows who Genzo is. Keep his face, hair, burned hand, robe and sword the same. Do not copy its drawing style, its pose or its plain background.
+
+Line: loose, scratchy ink lines that look drawn fast by hand, uneven in thickness, some left broken or open. Large solid blacks in the hair and deepest folds. Rough short hatching only in the heaviest shadows. Few lines on the face: a sharp, angular jaw and narrow eyes. Strong, easy-to-read outline shape, with cloth and hair pulled by the wind.
+
+Colour: black, white and one flat grey only.
+```
+
+### 3. Version B: the colour and light only
+**Attached:** Genzo’s character picture
+
+```text
+Draw one tall picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo has just met the man who killed his son. His one rule is that he never draws his sword in anger.
+
+Close on his lowered face and his burned right hand on the sword. His eyes are shut. His thumb has pushed the sword open by a finger's width, and he has stopped there. Behind him there is only tall grass, bent by the wind.
+
+We should feel rage and grief, barely held in, from his face, his hand and the stillness of his body. Keep it quiet and simple.
+
+No words, speech bubbles or borders.
+
+The attached picture shows who Genzo is. Keep his face, hair, burned hand, robe and sword the same. Do not copy its drawing style, its pose or its plain background.
+
+Line: clean, thin, even outlines.
+
+Colour: flat colour with one hard-edged layer of shadow. Cold, dim light from one side leaves half of him in darkness. Almost all colour is drained away except the rust of his robe. The background is softer, simpler and slightly out of focus, like a painted film background, with faint film grain.
+```
+
+### 4. Version C: both together
+**Attached:** Genzo’s character picture
+
+```text
+Draw one tall picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo has just met the man who killed his son. His one rule is that he never draws his sword in anger.
+
+Close on his lowered face and his burned right hand on the sword. His eyes are shut. His thumb has pushed the sword open by a finger's width, and he has stopped there. Behind him there is only tall grass, bent by the wind.
+
+We should feel rage and grief, barely held in, from his face, his hand and the stillness of his body. Keep it quiet and simple.
+
+No words, speech bubbles or borders.
+
+The attached picture shows who Genzo is. Keep his face, hair, burned hand, robe and sword the same. Do not copy its drawing style, its pose or its plain background.
+
+Line: loose, scratchy ink lines that look drawn fast by hand, uneven in thickness, some left broken or open. Large solid blacks in the hair and deepest folds. Rough short hatching only in the heaviest shadows. Few lines on the face: a sharp, angular jaw and narrow eyes. Strong, easy-to-read outline shape, with cloth and hair pulled by the wind.
+
+Colour: flat colour with one hard-edged layer of shadow. Cold, dim light from one side leaves half of him in darkness. Almost all colour is drained away except the rust of his robe. The background is softer, simpler and slightly out of focus, like a painted film background, with faint film grain.
+```
+
+### 5. The grip
+**Attached:** 1) Genzo’s character picture, 2) the winning picture from 2 to 4
+
+```text
+Draw one tall picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo has just come face to face with the man who killed his son. His one rule is that he never draws his sword in anger.
+
+Seen from behind, from the knees up, from a low angle. He stands alone in tall grass with his burned right hand tight on his sword. The wind bends everything except him. A small, distant figure faces him.
+
+We should feel that he is about to do something terrible. Keep it quiet and simple.
+
+No words, speech bubbles or borders.
+
+Image 1 shows who Genzo is. Keep his face, hair, burned hand, robe and sword the same. Do not copy its drawing style, its pose or its plain background.
+
+Image 2 is an earlier picture from this same story. Match its drawing style: its line, colour, shadows, light and amount of detail. Do not copy its pose, framing or moment.
+```
+
+### 6. The choice
+**Attached:** 1) Genzo’s character picture, 2) the winning picture from 2 to 4
+
+```text
+Draw one tall picture for a vertical-scroll comic. One single picture, not a page of panels.
+
+Genzo has kept his one rule: he never draws his sword in anger. The man who killed his son is gone.
+
+Seen from far away and slightly above. Genzo kneels in flattened grass, small under a huge empty sky. His closed sword lies on the ground beside him. He holds the worn strip of a child's blue cloth in both hands, his head bowed over it.
+
+We should feel that he kept his rule and it broke him. Keep it quiet and simple.
+
+No words, speech bubbles or borders.
+
+Image 1 shows who Genzo is. Keep his face, hair, burned hand, robe and sword the same. Do not copy its drawing style, its pose or its plain background.
+
+Image 2 is an earlier picture from this same story. Match its drawing style: its line, colour, shadows, light and amount of detail. Do not copy its pose, framing or moment.
+```
