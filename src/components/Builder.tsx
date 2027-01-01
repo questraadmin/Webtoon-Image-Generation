@@ -7,12 +7,12 @@ import { sketchUrl } from "./Cast.tsx";
 import { api, assetUrl } from "./client.ts";
 import { RefStrip } from "./References.tsx";
 import { KIND, useStudio } from "./studio.ts";
-import { Icon, Modal, Seg } from "./ui.tsx";
+import { Icon, Modal, Seg, usePhone } from "./ui.tsx";
 
 /** Choose how someone looks, draw their sheet, and keep the pictures every later drawing will follow. */
 export function Builder({ card, onClose }: { card: Card; onClose: () => void }) {
-  const s = useStudio(), kind = card.kind as CastKind, groups = GROUPS[kind], sheet = SLOTS[kind], all = [...sheet.main, ...sheet.more];
-  const [title, setTitle] = useState(card.title), [body, setBody] = useState(card.body), [p, setP] = useState<Profile>(card.profile), [group, setGroup] = useState("words"), [say, setSay] = useState(""), [heard, setHeard] = useState("");
+  const s = useStudio(), phone = usePhone(), kind = card.kind as CastKind, groups = GROUPS[kind], sheet = SLOTS[kind], all = [...sheet.main, ...sheet.more];
+  const [title, setTitle] = useState(card.title), [body, setBody] = useState(card.body), [p, setP] = useState<Profile>(card.profile), [group, setGroup] = useState(phone ? groups[0].id : "words"), [say, setSay] = useState(""), [heard, setHeard] = useState("");
   const has = (slot: Slot) => s.references.some(r => r.cardId === card.id && r.slot === slot.id && r.status === "approved") || s.drawing.takes.some(t => t.panelId === slotTarget(card.id, slot.id));
   const [tab, setTab] = useState<"design" | "sheet">(() => all.some(has) ? "sheet" : "design"), [busy, setBusy] = useState(false);
   const they = p.values.shape === "woman" ? "her" : p.values.shape === "man" ? "him" : kind === "character" ? "them" : "it";
@@ -48,11 +48,12 @@ export function Builder({ card, onClose }: { card: Card; onClose: () => void }) 
   const current = groups.find(g => g.id === group), sum = (id: string) => groups.find(g => g.id === id)!.fields.filter(f => f.type !== "text").map(f => f.options?.filter(o => (p.values[f.id] ?? "").split(",").includes(o.id)).map(o => o.name).join(", ")).filter(x => x && x !== "None" && x !== "Nothing").slice(0, 2).join(", ");
   const face = (["character", "creature"].includes(kind) && ["hair", "face"].includes(group)) ? "calm" : sheet.main[0].id;
   const cell = (slot: Slot) => <SheetSlot key={slot.id} slot={slot} takes={takesOf(slot)} keptId={kept(slot)?.assetId} job={jobs.find(j => j.panelId === slotTarget(card.id, slot.id))} onDraw={() => void draw([slot.id])} />;
+  const dice = <button className="btn sm q dice" aria-label="Surprise me" onClick={surprise}><Icon name="dice-3" /><span className="wide-only">Surprise me</span></button>;
   return <Modal full title={title} onClose={() => void close()}>
-    <header className={"build-head kind-" + kind}><div className="grow"><span className="k-name">{KIND[kind].name}</span><input className="build-name" aria-label="Name" maxLength={200} value={title} onChange={e => setTitle(e.target.value)} onFocus={e => e.target.select()} /></div>
+    <header className={"build-head kind-" + kind}><div className="grow"><span className="k-name">{KIND[kind].name}</span><input className="build-name" aria-label="Name" maxLength={200} value={title} onChange={e => setTitle(e.target.value)} onFocus={e => { if (!phone) e.target.select(); }} /></div>
       <Seg label="Builder" value={tab} onChange={t => { setTab(t); if (t === "sheet") void save(); }} options={[["design", "Design"], ["sheet", "Sheet"]]} />
-      {tab === "design" && <button className="btn sm q" aria-label="Surprise me" onClick={surprise}><Icon name="dice-3" /><span className="wide-only">Surprise me</span></button>}<button className="btn q ic" aria-label="Close" onClick={() => void close()}><Icon name="x" /></button></header>
-    {tab === "design" ? <><div className="build">
+      {tab === "design" && !phone && dice}<button className="btn q ic" aria-label="Close" onClick={() => void close()}><Icon name="x" /></button></header>
+    {tab === "design" ? <><div className="build">{phone && dice}
       <Preview url={sketchUrl(s, kind, p.values, face) + (kind === "place" ? "" : "&tall=1")} text={describe(kind, p.values)} />
       <nav className="build-nav" aria-label="Choices"><button aria-current={group === "words" ? "true" : undefined} onClick={() => setGroup("words")}><strong>In words</strong><span>{body || "Nothing written"}</span></button>
         {groups.map(g => <button key={g.id} aria-current={group === g.id ? "true" : undefined} onClick={() => setGroup(g.id)}><strong>{g.name}</strong><span>{sum(g.id) || "Not chosen"}</span></button>)}

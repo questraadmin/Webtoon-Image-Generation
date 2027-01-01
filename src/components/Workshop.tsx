@@ -14,13 +14,13 @@ import { Partner } from "./Partner.tsx";
 import { letterBounds } from "./paint.ts";
 import { StripView } from "./StripView.tsx";
 import { useStudio } from "./studio.ts";
-import { Commit, Icon, Menu, Modal, pickFiles } from "./ui.tsx";
+import { Commit, Icon, Menu, Modal, pickFiles, usePhone, type MenuItem } from "./ui.tsx";
 
 type Tool = "select" | "pan" | "mark" | "crop";
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !(t instanceof HTMLInputElement && t.type === "checkbox"));
 
 export function Workshop() {
-  const s = useStudio(), { chapter } = s, doc = chapter.doc, { commit } = chapter;
+  const s = useStudio(), phone = usePhone(), { chapter } = s, doc = chapter.doc, { commit } = chapter;
   const [tool, setTool] = useState<Tool>("select"), [scale, setScale] = useState(.55), [tab, setTab] = useState<"partner" | "edit" | "draw">("partner");
   const [writing, setWriting] = useState<string | null>(null), [preview, setPreview] = useState<Take | null>(null), [dialog, setDialog] = useState<"versions" | "export" | "layouts" | "notes" | null>(null);
   const [side, setSide] = useState(false), [renaming, setRenaming] = useState(false);
@@ -48,15 +48,19 @@ export function Workshop() {
   useEffect(() => {
     const w = stage.current?.clientWidth;
     if (!ready || !w) return;
-    const t = setTimeout(() => setScale(clamp((w - (w < 600 ? 32 : 260)) / STRIP_WIDTH, .2, .7)));
+    const t = setTimeout(() => setScale(phone ? w / STRIP_WIDTH : clamp((w - (w < 600 ? 32 : 260)) / STRIP_WIDTH, .2, .7)));
     return () => clearTimeout(t);
-  }, [ready]);
+  }, [ready, phone]);
   useEffect(() => {
     const box = stage.current;
     if (!box) return;
     const wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(z => z * Math.exp(-e.deltaY / 400)); };
     box.addEventListener("wheel", wheel, { passive: false });
-    return () => box.removeEventListener("wheel", wheel);
+    // Two fingers zoom the strip, not the whole page.
+    let apart = 0;
+    const pinch = (e: TouchEvent) => { if (e.touches.length !== 2) { apart = 0; return; } if (e.cancelable) e.preventDefault(); const [a, b] = e.touches, now = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (apart && now) { const by = now / apart; zoom(z => z * by); } apart = now; }, lift = () => { apart = 0; };
+    box.addEventListener("touchmove", pinch, { passive: false }); box.addEventListener("touchend", lift);
+    return () => { box.removeEventListener("wheel", wheel); box.removeEventListener("touchmove", pinch); box.removeEventListener("touchend", lift); };
   }, [zoom, ready]);
 
   function addPanels(make: Panel[]) {
@@ -159,7 +163,7 @@ export function Workshop() {
     if (s.selection?.id !== p.id) s.select({ type: "panel", id: p.id });
     const [x0, y0] = at(e);
     const go = (ev: PointerEvent) => { const [x1, y1] = at(ev); s.setRegion({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.max(.02, Math.abs(x1 - x0)), h: Math.max(.02, Math.abs(y1 - y0)) }); };
-    const stop = () => { removeEventListener("pointermove", go); removeEventListener("pointerup", stop); setTool("select"); setTab("draw"); };
+    const stop = () => { removeEventListener("pointermove", go); removeEventListener("pointerup", stop); setTool("select"); setTab("draw"); setSide(true); };
     addEventListener("pointermove", go); addEventListener("pointerup", stop);
   }
   const snap = (x: number, w: number) => { for (const to of [0, (STRIP_WIDTH - w) / 2, STRIP_WIDTH - w]) if (Math.abs(x - to) < 10) return to; return x; };
@@ -175,7 +179,8 @@ export function Workshop() {
       return;
     }
     // A finger that lands on a picture is usually scrolling. Tap to select, then drag.
-    if (e.pointerType === "touch" && picked?.panel.id !== p.id) return;
+    // On a phone the picture is as wide as the screen, so a finger on it always scrolls.
+    if (e.pointerType === "touch" && (phone || picked?.panel.id !== p.id)) return;
     choose("panel", p.id);
     if (!p.locked) drag(e, (dx, dy, base) => movePanel(base, p.id, snap(p.x + dx, p.w) - p.x, dy)); else e.stopPropagation();
   }
@@ -208,7 +213,7 @@ export function Workshop() {
       return <div data-item={l.id} className={"letter-hit" + (on ? " on" : "")} role="group" tabIndex={0} aria-label={`Lettering: ${l.text || "empty"}`} style={{ width: b.boxW * scale, height: b.boxH * scale }}
         onPointerDown={e => { if (tool !== "select" || writing === l.id || (e.pointerType === "touch" && !on)) return; choose("letter", l.id); drag(e, (dx, dy, base) => mapLetter(base, l.id, o => ({ ...o, x: Math.round(l.x + dx), y: Math.round(l.y + dy) }))); }}
         onFocus={e => { if (e.target === e.currentTarget && e.currentTarget.matches(":focus-visible") && !on) choose("letter", l.id); }}
-        onClick={() => { if (!on && tool === "select") choose("letter", l.id); }} onDoubleClick={() => { setWriting(l.id); setTab("edit"); }} onKeyDown={e => { if (e.key === "Enter" && !writing) { e.preventDefault(); setWriting(l.id); } }}>
+        onClick={() => { if (!on && tool === "select") choose("letter", l.id); }} onDoubleClick={() => { setWriting(l.id); setTab("edit"); setSide(false); }} onKeyDown={e => { if (e.key === "Enter" && !writing) { e.preventDefault(); setWriting(l.id); } }}>
         {writing !== l.id && ink}
         {writing === l.id && <textarea autoFocus aria-label="Lettering text" className={"write " + l.tone} style={{ fontSize: l.size * scale, textAlign: l.align, height: Math.max(b.boxH, l.size * 3) * scale }} value={l.text} maxLength={2000}
           onChange={e => commit(d => mapLetter(d, l.id, o => ({ ...o, text: e.target.value })), "write" + l.id)} onBlur={() => setWriting(null)} onKeyDown={e => { e.stopPropagation(); if (e.key === "Escape") setWriting(null); }} onPointerDown={e => e.stopPropagation()} />}
@@ -221,11 +226,19 @@ export function Workshop() {
 
   const strip = doc && peek ? mapPanel(doc, peek.panelId, p => ({ ...p, assetId: peek.assetId, tone: peek.tone })) : doc;
   const current = s.chapters.find(c => c.id === chapter.id), P = picked?.panel;
-  return <div className="workshop">
+  const approve = () => { commit(d => mapPanel(d, P!.id, p => ({ ...p, approved: !p.approved }))); if (P!.takeId) void api("PATCH", `${s.path}/takes/${P!.takeId}`, { status: P!.approved ? "new" : "accepted" }).then(s.refreshDrawing, () => {}); };
+  const more: MenuItem[] = !P ? [] : [{ label: "Move up", icon: "arrow-up", disabled: !picked!.index, run: () => commit(d => reorderPanel(d, P.id, -1)) }, { label: "Move down", icon: "arrow-down", disabled: picked!.index === seq!.panels.length - 1, run: () => commit(d => reorderPanel(d, P.id, 1)) },
+            { label: "Place beside the one above", icon: "columns-2", disabled: !picked!.index, run: () => commit(d => setBeside(d, P.id)) }, { label: "Arrange from here", icon: "layout-dashboard", run: () => setDialog("layouts") }, { label: "Duplicate", icon: "copy", run: duplicate },
+            { label: P.locked ? "Unlock" : "Lock", icon: P.locked ? "lock-open" : "lock", run: () => commit(d => mapPanel(d, P.id, p => ({ ...p, locked: !p.locked }))) }, { label: "Delete", icon: "trash", danger: true, run: remove }];
+  const pictures: MenuItem[] = [{ label: "Blank picture", icon: "plus", run: () => addPanels([newPanel()]) }, { label: "Import artwork", icon: "upload", run: () => void importInto() }, { label: "Choose a layout", icon: "layout-dashboard", run: () => setDialog("layouts") }], letters: MenuItem[] = [{ label: "Speech", icon: "message", run: () => addLetter("speech") }, { label: "Inner thought", icon: "message", run: () => addLetter("thought") }, { label: "Narration", icon: "typography", run: () => addLetter("narration") }, { label: "Sound effect", icon: "typography", run: () => addLetter("sfx") }];
+  const history = <><button className="btn q ic" aria-label="Undo" disabled={!chapter.canUndo} onClick={chapter.undo}><Icon name="arrow-back-up" /></button><button className="btn q ic" aria-label="Redo" disabled={!chapter.canRedo} onClick={chapter.redo}><Icon name="arrow-forward-up" /></button></>;
+  const show = (t: typeof tab) => { setTab(t); setSide(true); if (t !== "draw") setPreview(null); };
+  const empty = doc?.sequences.some(q => q.panels.some(p => p.brief.trim() && !p.assetId && !p.takeId));
+  return <div className={"workshop" + (phone && side ? " sheeted" : "")}>
     <aside className="gp left" aria-label="Chapter">
       <div className="chapter-pick">{renaming && current ? <Commit label="Chapter title" maxLength={200} value={current.title} onSave={t => void s.act(() => api("PATCH", `${s.path}/chapters/${current.id}`, { title: t }))} onDone={() => setRenaming(false)} />
         : <select className="inp grow" aria-label="Chapter" value={chapter.id ?? ""} onChange={e => void s.openChapter(e.target.value)}>{s.chapters.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select>}
-        <Menu label="Chapter options" items={[
+        {phone && history}<Menu label="Chapter options" items={[...(phone ? [{ label: "Check the pacing", icon: "bulb", disabled: !doc?.sequences.length, run: () => setDialog("notes") }, { label: "New sequence", icon: "plus", disabled: !doc, run: addSequence }, { label: "Fit to screen", icon: "zoom-scan", run: () => zoom(() => stage.current!.clientWidth / STRIP_WIDTH) }] : []),
           { label: "Rename chapter", icon: "pencil", run: () => setRenaming(true) },
           { label: "New chapter", icon: "plus", run: () => void s.act(async () => { const list = await api<typeof s.chapters>("POST", s.path + "/chapters", { title: `Chapter ${s.chapters.length + 1}` }); await s.openChapter(list.at(-1)!.id); }) },
           { label: "Move chapter up", icon: "arrow-up", disabled: s.chapters.findIndex(c => c.id === chapter.id) < 1, run: () => { const i = s.chapters.findIndex(c => c.id === chapter.id); void s.act(() => api("PATCH", `${s.path}/chapters/${chapter.id}`, { sort: ((s.chapters[i - 2]?.sort ?? s.chapters[i - 1].sort - 2) + s.chapters[i - 1].sort) / 2 })); } },
@@ -249,32 +262,37 @@ export function Workshop() {
             <div className="bar wrap mid"><button className="btn p" onClick={() => s.go("map")}>Write a scene</button><button className="btn" onClick={() => void importInto()}><Icon name="upload" />Import artwork</button><button className="btn" onClick={() => setDialog("layouts")}><Icon name="layout-dashboard" />Choose a layout</button><button className="btn" onClick={() => addPanels([newPanel()])}><Icon name="plus" />Blank picture</button></div></div>)}
       </div>
       {strip && strip.sequences.length > 0 && <ChapterMap strip={strip} assets={s.assets} stage={stage} scale={scale} selected={P?.id} />}
-      {P && tool !== "mark" && <div className="g2 float top" role="toolbar" aria-label="Picture">
+      {P && tool !== "mark" && (!phone || tool === "crop") && <div className="g2 float top" role="toolbar" aria-label="Picture">
         {tool === "crop" ? <><span className="t12 c2 padx">Drag the picture to reframe it</span><input type="range" aria-label="Crop zoom" min={1} max={4} step={.01} value={P.crop.zoom} onChange={e => commit(d => mapPanel(d, P.id, p => ({ ...p, crop: { ...p.crop, zoom: Number(e.target.value) } })), "zoom" + P.id)} /><button className="btn sm p" onClick={() => setTool("select")}>Done</button></> : <>
           <button className="btn sm q" onClick={() => { setTab("draw"); setSide(true); }}><Icon name="sparkles" />Draw</button><button className="btn sm q" onClick={() => void importInto(P)}><Icon name="upload" />{P.assetId ? "Replace" : "Import"}</button>
           <button className="btn sm q" disabled={!P.assetId || P.locked} onClick={() => setTool("crop")}><Icon name="crop" />Crop</button><button className="btn sm q" onClick={() => setTool("mark")}><Icon name="marquee-2" />Mark area</button>
-          <button className="btn sm" aria-pressed={P.approved} disabled={!P.takeId && !P.assetId} onClick={() => { commit(d => mapPanel(d, P.id, p => ({ ...p, approved: !p.approved }))); if (P.takeId) void api("PATCH", `${s.path}/takes/${P.takeId}`, { status: P.approved ? "new" : "accepted" }).then(s.refreshDrawing, () => {}); }}><Icon name="check" />{P.approved ? "Approved" : "Approve"}</button>
-          <Menu label="More for this picture" items={[{ label: "Move up", icon: "arrow-up", disabled: !picked!.index, run: () => commit(d => reorderPanel(d, P.id, -1)) }, { label: "Move down", icon: "arrow-down", disabled: picked!.index === seq!.panels.length - 1, run: () => commit(d => reorderPanel(d, P.id, 1)) },
-            { label: "Place beside the one above", icon: "columns-2", disabled: !picked!.index, run: () => commit(d => setBeside(d, P.id)) }, { label: "Arrange from here", icon: "layout-dashboard", run: () => setDialog("layouts") }, { label: "Duplicate", icon: "copy", run: duplicate },
-            { label: P.locked ? "Unlock" : "Lock", icon: P.locked ? "lock-open" : "lock", run: () => commit(d => mapPanel(d, P.id, p => ({ ...p, locked: !p.locked }))) }, { label: "Delete", icon: "trash", danger: true, run: remove }]} /></>}</div>}
+          <button className="btn sm" aria-pressed={P.approved} disabled={!P.takeId && !P.assetId} onClick={approve}><Icon name="check" />{P.approved ? "Approved" : "Approve"}</button>
+          <Menu label="More for this picture" items={more} /></>}</div>}
       {tool === "mark" && <div className="g2 float top"><span className="t12 c2 padx">Drag over the part of a picture to change</span><button className="btn sm" onClick={() => setTool("select")}>Cancel</button></div>}
-      <div className="g2 float bottom" role="toolbar" aria-label="Tools">
+      {!phone && <div className="g2 float bottom" role="toolbar" aria-label="Tools">
         <button className="btn q ic" aria-label="Select" aria-pressed={tool === "select"} title="Select (V)" onClick={() => setTool("select")}><Icon name="pointer" /></button>
         <button className="btn q ic" aria-label="Move around" aria-pressed={tool === "pan"} title="Move around (H)" onClick={() => setTool("pan")}><Icon name="hand-stop" /></button><i className="rule" />
-        <Menu label="Add picture" text="Picture" icon="photo" className="btn q" up items={[{ label: "Blank picture", icon: "plus", run: () => addPanels([newPanel()]) }, { label: "Import artwork", icon: "upload", run: () => void importInto() }, { label: "Choose a layout", icon: "layout-dashboard", run: () => setDialog("layouts") }]} />
-        <Menu label="Add lettering" text="Lettering" icon="message" className="btn q" up items={[{ label: "Speech", icon: "message", run: () => addLetter("speech") }, { label: "Inner thought", icon: "message", run: () => addLetter("thought") }, { label: "Narration", icon: "typography", run: () => addLetter("narration") }, { label: "Sound effect", icon: "typography", run: () => addLetter("sfx") }]} /><i className="rule" />
-        <button className="btn q ic" aria-label="Undo" disabled={!chapter.canUndo} onClick={chapter.undo}><Icon name="arrow-back-up" /></button><button className="btn q ic" aria-label="Redo" disabled={!chapter.canRedo} onClick={chapter.redo}><Icon name="arrow-forward-up" /></button><i className="rule" />
+        <Menu label="Add picture" text="Picture" icon="photo" className="btn q" up items={pictures} />
+        <Menu label="Add lettering" text="Lettering" icon="message" className="btn q" up items={letters} /><i className="rule" />
+        {history}<i className="rule" />
         <button className="btn q ic" aria-label="Zoom out" onClick={() => zoom(z => z / 1.2)}><Icon name="minus" /></button><button className="btn q pct" aria-label={`${Math.round(scale * 100)}%, fit to window`} title="Fit to window" onClick={() => { const w = stage.current!.clientWidth; zoom(() => (w - (w < 600 ? 32 : 160)) / STRIP_WIDTH); }}>{Math.round(scale * 100)}%</button><button className="btn q ic" aria-label="Zoom in" onClick={() => zoom(z => z * 1.2)}><Icon name="plus" /></button>
-      </div>
+      </div>}
     </main>
 
-    <aside className={"gp right" + (side ? " open" : "")}><div className="tabs" role="tablist" aria-label="Side panel">{([["partner", "Partner"], ["edit", "Edit"], ["draw", "Draw"]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setSide(tab !== k || !side); setTab(k); if (k !== "draw") setPreview(null); }}>{name}</button>)}</div>
-      {tab === "partner" && <Partner />}{tab === "edit" && <Inspector sequence={seq} picked={picked?.panel ?? null} letter={letter} onDelete={remove} />}{tab === "draw" && <Draw key={picked?.panel.id ?? seq?.id ?? "all"} sequence={seq} panel={picked?.panel ?? null} preview={peek} onPreview={setPreview} />}</aside>
+    {phone && !side && tool === "select" && strip && strip.sequences.length > 0 && <div className="acts" role="toolbar" aria-label={P ? "Picture" : letter ? "Lettering" : "Chapter"}>
+      {P ? <><Act icon="sparkles" name="Draw" ai={!P.assetId && !P.takeId} run={() => show("draw")} /><Act icon="adjustments" name="Edit" run={() => show("edit")} /><Act icon="crop" name="Crop" off={!P.assetId || P.locked} run={() => setTool("crop")} />
+          <Act icon="check" name={P.approved ? "Approved" : "Approve"} on={P.approved} off={!P.takeId && !P.assetId} run={approve} /><Menu label="More for this picture" up className="act" text="More" items={[{ label: P.assetId ? "Replace with my artwork" : "Import artwork", icon: "upload", run: () => void importInto(P) }, { label: "Change only part of it", icon: "marquee-2", run: () => { setTab("draw"); setTool("mark"); } }, ...more]} /></>
+        : letter ? <><Act icon="pencil" name="Write" run={() => setWriting(letter.id)} /><Act icon="adjustments" name="Style" run={() => show("edit")} /><Act icon="trash" name="Delete" run={remove} /></>
+        : <>{empty && <Act icon="sparkles" name="Draw all" ai run={() => show("draw")} />}<Menu label="Add picture" text="Picture" icon="photo" className="act" up items={pictures} /><Menu label="Add lettering" text="Lettering" icon="typography" className="act" up items={letters} /><Act icon="message" name="Partner" run={() => show("partner")} /></>}
+      {(P || letter) && <Act icon="x" name="Done" run={() => { s.select(null); setPreview(null); }} />}</div>}
+    {(!phone || side) && <aside className={"gp right" + (side ? " open" : "")}>{phone ? <header className="sheet-head"><h2 className="t16 w6 grow">{tab === "partner" ? "Partner" : tab === "edit" ? P ? "Edit picture" : letter ? "Lettering" : "Scene" : P ? "Draw picture" : "Draw"}</h2><button className="btn sm" onClick={() => setSide(false)}>Done</button></header> : <div className="tabs" role="tablist" aria-label="Side panel">{([["partner", "Partner"], ["edit", "Edit"], ["draw", "Draw"]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setSide(tab !== k || !side); setTab(k); if (k !== "draw") setPreview(null); }}>{name}</button>)}</div>}
+      {tab === "partner" && <Partner onLeave={() => setSide(false)} />}{tab === "edit" && <Inspector sequence={seq} picked={picked?.panel ?? null} letter={letter} onDelete={remove} />}{tab === "draw" && <Draw key={picked?.panel.id ?? seq?.id ?? "all"} sequence={seq} panel={picked?.panel ?? null} preview={peek} onPreview={setPreview} onSent={() => { if (phone && !picked) setSide(false); }} />}</aside>}
     {dialog === "versions" && <Versions onClose={() => setDialog(null)} />}{dialog === "notes" && <Pacing onClose={() => setDialog(null)} onShow={id => choose("panel", id, true)} />}{dialog === "layouts" && <Layouts picked={picked ? seq!.panels.length - picked.index : 0} onClose={() => setDialog(null)} onAdd={t => { addPanels(templatePanels(t)); setDialog(null); }} onArrange={t => { commit(d => mapSequence(d, seq!.id, q => arrange(q, picked!.index, t))); setDialog(null); s.toast("Rearranged. The pictures themselves haven’t changed.", { undo: chapter.undo }); }} />}
     {dialog === "export" && <ExportDialog sequenceId={seq?.id ?? null} onClose={() => setDialog(null)} />}
   </div>;
 }
 
+const Act = ({ icon, name, run, ai, on, off }: { icon: string; name: string; run: () => void; ai?: boolean; on?: boolean; off?: boolean }) => <button className={"act" + (ai ? " ai" : "")} aria-pressed={on} disabled={off} onClick={run}><Icon name={icon} size={20} />{name}</button>;
 /** A template either adds empty pictures or rearranges the ones already there. */
 function Layouts({ picked, onAdd, onArrange, onClose }: { picked: number; onAdd: (t: Template) => void; onArrange: (t: Template) => void; onClose: () => void }) {
   const [t, setT] = useState(TEMPLATES[0]);

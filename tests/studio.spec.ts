@@ -264,19 +264,35 @@ test.describe("on a touch screen", () => {
     await button(page, "Blank project").tap();
     await page.getByRole("navigation", { name: "Project" }).getByRole("button", { name: "Chapter" }).tap();
     await button(page, "Blank picture").tap(); await saved(page);
-    await button(page, "Picture").tap(); await page.getByRole("menuitem", { name: "Blank picture" }).tap();
+    await button(page, "Done").tap(); await button(page, "Picture").tap(); await page.getByRole("menuitem", { name: "Blank picture" }).tap();
     await expect(page.locator(".panel-hit")).toHaveCount(2); await saved(page);
     await page.reload(); await expect(page.locator(".panel-hit")).toHaveCount(2);
     const box = (await page.locator(".scroll").boundingBox())!, touch = await context.newCDPSession(page), x = box.x + 120, y = box.y + box.height * .6;
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (let i = 1; i <= 10; i++) { await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 15 }] }); await page.waitForTimeout(16); }
-    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(() => page.locator(".scroll").evaluate(e => e.scrollTop)).toBeGreaterThan(60);
+    const scrolled = () => page.locator(".scroll").evaluate(e => e.scrollTop), swipe = async (way: number) => {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 10; i++) { await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + way * i * 15 }] }); await page.waitForTimeout(16); }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(-1);
+    await expect.poll(scrolled).toBeGreaterThan(60);
     await expect(button(page, "Undo")).toBeDisabled();
     await expect(page.locator(".panel-hit.on")).toHaveCount(0);
     await page.locator(".panel-hit").first().tap();
     await expect(page.locator(".panel-hit.on")).toHaveCount(1);
-    await button(page, "More for this picture").tap();
+    // A picked picture still scrolls under a finger, and isn't moved by it
+    await page.locator(".scroll").evaluate(e => { e.scrollTop = 0; }); await swipe(-1);
+    await expect.poll(scrolled).toBeGreaterThan(60);
+    await expect(button(page, "Undo")).toBeDisabled();
+    // Two fingers make it bigger
+    const wide = () => page.locator(".strip").evaluate(e => e.getBoundingClientRect().width), was = await wide(), two = (d: number) => [{ x: 180 - d, y: 300, id: 0 }, { x: 180 + d, y: 300, id: 1 }];
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: two(30) });
+    for (let d = 35; d <= 80; d += 5) { await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: two(d) }); await page.waitForTimeout(16); }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(wide).toBeGreaterThan(was * 1.4);
+    await button(page, "Chapter options").tap(); await page.getByRole("menuitem", { name: "Fit to screen" }).tap();
+    await expect.poll(wide).toBeLessThanOrEqual(376);
+    await page.locator(".panel-hit").first().tap();
+    await button(page, "More").tap();
     const menu = (await page.getByRole("menu").boundingBox())!;
     expect(menu.x).toBeGreaterThanOrEqual(0); expect(menu.x + menu.width).toBeLessThanOrEqual(375);
     await page.keyboard.press("Escape");

@@ -1,13 +1,17 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+
+/** Phones, upright or on their side. The same rule as the phone styles in globals.css. */
+const PHONE = "(max-width:820px),(max-height:500px) and (pointer:coarse)";
+export const usePhone = () => useSyncExternalStore(tell => { const m = matchMedia(PHONE); m.addEventListener("change", tell); return () => m.removeEventListener("change", tell); }, () => matchMedia(PHONE).matches, () => false);
 
 /** Icons come from a font, so no vector files are used anywhere. */
 export const Icon = ({ name, size = 16 }: { name: string; size?: number }) => <i aria-hidden="true" className={`ti ti-${name}`} style={{ fontSize: size }} />;
 
 export function Modal({ title, children, onClose, wide, full }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean; /** Fills the screen and brings its own heading and footer. */ full?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId();
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
-  return <dialog ref={ref} aria-labelledby={id} className={"g3 modal" + (wide ? " wide" : full ? " full" : "")} onCancel={e => { e.preventDefault(); onClose(); }}
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); if (d.classList.contains("full")) d.focus(); return () => d.close(); }, []);
+  return <dialog ref={ref} tabIndex={-1} aria-labelledby={id} className={"g3 modal" + (wide ? " wide" : full ? " full" : "")} onCancel={e => { e.preventDefault(); onClose(); }}
     onPointerDown={e => { if (e.target === ref.current) onClose(); }} onKeyDown={e => e.stopPropagation()}>
     <div className="modal-in">{full ? <h2 id={id} className="sr">{title}</h2> : <header><h2 id={id} className="t16 w6">{title}</h2>
       <button className="btn q ic" aria-label="Close" onClick={onClose}><Icon name="x" /></button></header>}{children}</div>

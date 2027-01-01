@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usd } from "../domain/budget.ts";
 import { beatsToSequence, type Beat } from "../domain/plan.ts";
 import { findPanel } from "../domain/strip.ts";
@@ -8,7 +8,7 @@ import { api } from "./client.ts";
 import { KIND, useStudio, type Studio } from "./studio.ts";
 import { lookUrl } from "./Look.tsx";
 import { ChoosePartner, WhatIsSent } from "./PartnerSetup.tsx";
-import { Icon, Menu } from "./ui.tsx";
+import { Icon, Menu, usePhone, type MenuItem } from "./ui.tsx";
 
 /** What is selected right now, described the way the partner will receive it. */
 export function currentContext(s: Studio): ContextItem[] {
@@ -27,15 +27,19 @@ export function currentContext(s: Studio): ContextItem[] {
   return l ? [{ type: "letter", id: l.id, label: `“${l.text.slice(0, 40) || "Empty text"}”`, detail: l.text }] : [];
 }
 
-/** On a phone this is a sheet. `talking` keeps it up while there's a question waiting, so answering one doesn't hide the next. */
-export function PartnerSide({ talking = false }: { talking?: boolean }) {
-  const [open, setOpen] = useState(talking);
-  return <aside className={"gp right" + (open ? " open" : "")}><Partner fold={<button className="btn sm fold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Talk"}</button>} /></aside>;
+/** Beside the page on a computer. On a phone, a button that opens the conversation over it. */
+export function PartnerSide() {
+  const [open, setOpen] = useState(false), phone = usePhone();
+  if (!phone) return <aside className="gp right"><Partner /></aside>;
+  if (!open) return <button className="ask-fab" onClick={() => setOpen(true)}><Icon name="message" size={18} />Ask</button>;
+  return <aside className="gp chat-sheet"><header className="sheet-head"><h2 className="t16 w6 grow">Partner</h2><button className="btn q ic" aria-label="Close" onClick={() => setOpen(false)}><Icon name="x" /></button></header><Partner onLeave={() => setOpen(false)} /></aside>;
 }
-export function Partner({ fold }: { fold?: ReactNode }) {
-  const s = useStudio(), [text, setText] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [muted, setMuted] = useState("");
+/** `onLeave` runs when an answer takes the creator to another page, so nothing is left covering it. */
+export function Partner({ onLeave }: { onLeave?: () => void }) {
+  const s = useStudio(), phone = usePhone(), [text, setText] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [muted, setMuted] = useState("");
   const log = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [s.messages.length, busy, s.answering]);
+  // Follow the conversation, but never scroll a new question away to show the end of its answers.
+  useEffect(() => { const box = log.current, last = box?.querySelector<HTMLElement>("article:last-of-type"); if (!box) return; box.scrollTop = last?.classList.contains("partner") && !busy ? last.offsetTop - box.offsetTop - 14 : box.scrollHeight; }, [s.messages.length, busy, s.answering]);
   const auto = currentContext(s).filter(c => c.id !== muted), context = [...auto, ...s.extra.filter(e => !auto.some(a => a.id === e.id))];
 
   // An answer may arrive after this page was reopened, so keep looking while one is on its way.
@@ -62,7 +66,7 @@ export function Partner({ fold }: { fold?: ReactNode }) {
     if (mine) void post({ text: mine.text, context: mine.context, again: true, offline });
   }
   function choose(c: Choice) {
-    if (c.go) { s.go(c.go); return; }
+    if (c.go) { s.go(c.go); onLeave?.(); return; }
     void post({ text: c.label, context: [], pick: c.id });
   }
   const mark = (m: Message, p: Proposal, state: Proposal["state"]) => api("PATCH", `${s.path}/messages/${m.id}/${p.id}`, { state });
@@ -78,12 +82,17 @@ export function Partner({ fold }: { fold?: ReactNode }) {
     if (!s.chapter.doc) return;
     const seq = beatsToSequence(p.beats, p.title, p.sceneId);
     s.chapter.commit(d => ({ ...d, sequences: [...d.sequences, seq] }));
-    s.go("workshop"); s.select({ type: "sequence", id: seq.id });
+    s.go("workshop"); s.select({ type: "sequence", id: seq.id }); onLeave?.();
     await s.act(() => mark(m, p, "accepted"));
     s.toast(`Added ${p.beats.length} pictures to the chapter.`);
   }
+  const cards: MenuItem[] = s.cards.length ? s.cards.slice(0, 40).map(c => ({ label: c.title, icon: KIND[c.kind].icon, disabled: context.some(x => x.id === c.id),
+        run: () => { setMuted(""); s.setExtra([...s.extra, { type: "card", id: c.id, label: c.title, detail: c.body.slice(0, 4000) }]); } })) : [{ label: "No story cards yet", disabled: true, run: () => {} }];
+  const field = <textarea ref={input} aria-label="Message" rows={phone ? 1 : 2} maxLength={20000} value={text} placeholder={s.messages.at(-1)?.meta?.ask ? "Or type your own answer" : "Change anything, or just talk"} onChange={e => { setText(e.target.value); setError(""); }}
+        onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!waiting) void send(); } }} />;
+  const send_ = <button className="btn ai ic" aria-label="Send message" disabled={waiting}><Icon name="sparkles" /></button>;
   return <section className="partner" aria-label="Creative partner">
-    <header className="panel-head"><span className="ai-dot" aria-hidden="true" /><h2 className="cut">Partner</h2><button className="btn sm who" aria-label={`Change partner. Now ${s.partner.name}`} onClick={() => setDialog("choose")}><span className="cut">{s.partner.name}</span><Icon name="chevron-down" size={12} /></button>{fold}</header>
+    {!phone && <header className="panel-head"><span className="ai-dot" aria-hidden="true" /><h2 className="cut">Partner</h2><button className="btn sm who" aria-label={`Change partner. Now ${s.partner.name}`} onClick={() => setDialog("choose")}><span className="cut">{s.partner.name}</span><Icon name="chevron-down" size={12} /></button></header>}
     <div className="log thin" role="log" aria-label="Messages" ref={log} tabIndex={0}>
       {!s.messages.length && <p className="c2">{s.partner.offline ? "Tell me about a character, a place or a moment and I’ll file it for you. Ask me to split a scene into pictures when you’re ready." : "Talk to me about your story. I can suggest characters, scenes and changes, and lay a scene out as pictures. Nothing is added until you say so."}</p>}
       {s.messages.map((m, n) => <article key={m.id} className={m.role}>
@@ -113,11 +122,9 @@ export function Partner({ fold }: { fold?: ReactNode }) {
       <ul className="chips" aria-label="Shared with the partner">{context.map(c => <li key={c.id} className="chip g1"><Icon name={c.type === "region" ? "marquee-2" : c.type === "card" ? "book-2" : "photo"} size={13} /><span className="cut">{c.label}</span>
         <button type="button" aria-label={`Don’t share ${c.label}`} onClick={() => auto.includes(c) ? setMuted(c.id) : s.setExtra(s.extra.filter(x => x.id !== c.id))}><Icon name="x" size={12} /></button></li>)}
         </ul>
-      <textarea ref={input} aria-label="Message" rows={2} maxLength={20000} value={text} placeholder={s.messages.at(-1)?.meta?.ask ? "Or type your own answer" : "Change anything, or just talk"} onChange={e => { setText(e.target.value); setError(""); }}
-        onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (!waiting) void send(); } }} />
-      <div className="bar"><Menu label="Add context" icon="plus" up items={s.cards.length ? s.cards.slice(0, 40).map(c => ({ label: c.title, icon: KIND[c.kind].icon, disabled: context.some(x => x.id === c.id),
-        run: () => { setMuted(""); s.setExtra([...s.extra, { type: "card", id: c.id, label: c.title, detail: c.body.slice(0, 4000) }]); } })) : [{ label: "No story cards yet", disabled: true, run: () => {} }]} />
-        <button type="button" className="btn q sm" onClick={() => setDialog("sent")}>See what’s sent</button><span className="grow" /><button className="btn ai ic" aria-label="Send message" disabled={waiting}><Icon name="sparkles" /></button></div>
+      {phone ? <div className="say-row"><Menu label="More" icon="plus" up items={[{ label: "See what’s sent", icon: "eye", run: () => setDialog("sent") }, { label: "Change partner", icon: "message", run: () => setDialog("choose") }, ...cards]} />{field}{send_}</div>
+      : <>{field}<div className="bar"><Menu label="Add context" icon="plus" up items={cards} />
+        <button type="button" className="btn q sm" onClick={() => setDialog("sent")}>See what’s sent</button><span className="grow" />{send_}</div></>}
     </form>
     {dialog === "choose" && <ChoosePartner onClose={() => setDialog(null)} />}{dialog === "sent" && <WhatIsSent text={text} context={context} onClose={() => setDialog(null)} />}
   </section>;

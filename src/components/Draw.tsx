@@ -7,15 +7,15 @@ import { ANGLES, ENERGIES, MOODS, SHOTS, TIMES, WEATHERS, type Advice, type Dire
 import type { DrawMethod, DrawRequest, Job, Take } from "../domain/types.ts";
 import { api, assetUrl } from "./client.ts";
 import { KIND, useStudio } from "./studio.ts";
-import { Icon, Seg } from "./ui.tsx";
+import { Icon, Seg, usePhone } from "./ui.tsx";
 
 const METHODS: Record<DrawMethod, [string, string]> = { direct: ["Draw", "Go straight to a finished picture"], rough: ["Rough", "Explore the staging first"], refine: ["Refine", "Rework the picture in use"], region: ["Area", "Change only the marked area"] };
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1), named = <T extends string>(list: readonly (readonly [T, string])[], id: T) => list.find(x => x[0] === id)![1];
 const sayDirection = (d: Direction) => [named(SHOTS, d.shot), d.angle !== "level" && named(ANGLES, d.angle), d.energy !== "still" && named(ENERGIES, d.energy), cap(d.mood), cap(d.time), d.weather !== "clear" && cap(d.weather)].filter(Boolean).join(", ");
 const ended = (j: Job) => !["queued", "running"].includes(j.status);
 
-export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequence | null; panel: Panel | null; preview: Take | null; onPreview: (t: Take | null) => void }) {
-  const s = useStudio(), { provider } = s, { commit } = s.chapter;
+export function Draw({ sequence, panel, preview, onPreview, onSent }: { sequence: Sequence | null; panel: Panel | null; preview: Take | null; onPreview: (t: Take | null) => void; onSent?: () => void }) {
+  const s = useStudio(), phone = usePhone(), { provider } = s, { commit } = s.chapter;
   const scene = sequence?.sceneId ?? null, near = useMemo(() => new Set(s.links.flatMap(l => l.fromId === scene ? [l.toId] : l.toId === scene ? [l.fromId] : [])), [s.links, scene]);
   // The practice artist runs on this computer, so it may see ideas as well as canon.
   const facts = s.cards.filter(c => provider.simulated ? isCast(c.kind) : c.status === "canon" && c.kind !== "scene"), refs = s.references.filter(r => r.status !== "replaced");
@@ -63,7 +63,7 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
         }
         await api("POST", s.path + "/jobs", { chapterId: s.chapter.id, panelId: p.id, key: uid(), confirmed: agreed, request: r });
       }
-      setAgreed(false); s.setRegion(null); setNote("");
+      setAgreed(false); s.setRegion(null); setNote(""); onSent?.();
     } catch (e) { setError((e as Error).message); }
     await s.refreshDrawing().catch(() => {}); setSending(false);
   }
@@ -107,7 +107,7 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
         <details><summary>Light, framing and references</summary><dl style={{ marginTop: 8 }}><dt>Light</dt><dd>{advice.lighting}</dd><dt>Frame</dt><dd>{advice.composition}</dd><dt>Pose</dt><dd>{advice.pose}</dd></dl>
           {advice.references.length > 0 && <ul className="takes-refs">{advice.references.map(r => <li key={r.id} className="t12"><strong>{r.title}</strong> <span className="c3">{r.why}</span></li>)}</ul>}</details></section>}
     </> : <><h2 className="t14 w6">{sequence ? sequence.title : "Whole chapter"}</h2><p className="c2">{targets.length ? `${targets.length} ${targets.length === 1 ? "picture has" : "pictures have"} a description but nothing drawn. You’ll get one take of each.` : "Every described picture has something drawn. Select one to draw more takes."}</p></>}
-    {(facts.length > 0 || refs.length > 0) && <details open={useRefs.length + useFacts.length > 0}><summary>Sharing {useRefs.length} {useRefs.length === 1 ? "picture" : "pictures"} and {useFacts.length} {useFacts.length === 1 ? "fact" : "facts"}</summary>
+    {(facts.length > 0 || refs.length > 0) && <details open={!phone && useRefs.length + useFacts.length > 0}><summary>Sharing {useRefs.length} {useRefs.length === 1 ? "picture" : "pictures"} and {useFacts.length} {useFacts.length === 1 ? "fact" : "facts"}</summary>
       {refs.length > 0 && <ul className="ref-pick">{refs.map(r => <li key={r.id}><button aria-pressed={useRefs.includes(r.id)} aria-label={r.label} title={r.label} onClick={() => setRefs(flip(useRefs, r.id))}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={assetUrl(r.assetId)} alt="" /></button></li>)}</ul>}
@@ -117,7 +117,7 @@ export function Draw({ sequence, panel, preview, onPreview }: { sequence: Sequen
     {error && <p role="alert" className="bad-text">{error}</p>}
     {needsParent && <p className="c2 t12">Choose a take to work from first.</p>}
     {panel && <div className="lab-row"><span className="c2 t12 grow">How many takes</span><Seg label="How many takes" value={String(count)} onChange={n => setCount(Number(n))} options={Array.from({ length: provider.maxCount }, (_, i) => [String(i + 1), String(i + 1)] as const)} /></div>}
-    <button className="btn ai lg" disabled={busy || needsParent || !targets.length || (panel ? !panel.brief.trim() : false) || (provider.paid && !agreed) || panel?.locked} onClick={() => void draw()}><Icon name="sparkles" />{panel ? `Draw ${count} ${count === 1 ? "take" : "takes"}` : `Draw ${targets.length} ${targets.length === 1 ? "picture" : "pictures"}`}</button>
+    {(panel || targets.length > 0) && <button className="btn ai lg" disabled={busy || needsParent || !targets.length || (panel ? !panel.brief.trim() : false) || (provider.paid && !agreed) || panel?.locked} onClick={() => void draw()}><Icon name="sparkles" />{panel ? `Draw ${count} ${count === 1 ? "take" : "takes"}` : `Draw ${targets.length} ${targets.length === 1 ? "picture" : "pictures"}`}</button>}
 
     {latest && <div className="job" role="status">{latest.status === "queued" && <><span>Waiting its turn</span><Stop job={latest} /></>}{latest.status === "running" && <><span>Drawing…</span><Stop job={latest} /></>}
       {latest.status === "failed" && <><span className="bad-text">Nothing was drawn. {latest.error}</span><button className="btn sm" onClick={() => void draw(latest.request.method === "refine" ? { method: "refine", parentTakeId: latest.request.parentTakeId, note: latest.request.note, count: latest.request.count } : {})} disabled={provider.paid && !agreed}>Try again</button></>}

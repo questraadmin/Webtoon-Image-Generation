@@ -12,6 +12,8 @@ To see a failure or a refusal, open Usage and diagnostics, choose what the next 
 
 Screenshots at desktop and phone size are in [screenshots](screenshots/).
 
+**Phones have their own structure.** Story is split into Chat and Board, each full screen. An Ask button opens the partner on the other pages. In a chapter the artwork fills the width; picking a picture swaps the tabs for Draw, Edit, Crop, Approve, More and Done, and each opens a sheet. A finger always scrolls the strip, so moving a picture is done from Edit or More. The change is in `usePhone` (ui.tsx) and the phone blocks at the end of globals.css.
+
 ## Acceptance criteria
 
 `tests/journey.spec.ts` walks these in a real browser, once at 1440 px and once on a 390 px touch screen.
@@ -58,7 +60,7 @@ Screenshots at desktop and phone size are in [screenshots](screenshots/).
 - Characters in prepared stories don’t always suit the idea. A “courier” may be offered a knight.
 - Pictures added while a chapter is open in two windows still need the “load the newer copy” step.
 - Installing was tested on Linux only. Windows and Mac are untested.
-- The phone layout was tested in Chromium’s phone emulation, not on a real iPhone or Android phone. Pinch zoom has code but was tested only through double-click and keyboard.
+- The phone layout was tested in Chromium’s phone emulation, not on a real iPhone or Android phone. Pinch zoom in the chapter has a touch test; in the reader it was tested only through double-click and keyboard.
 
 ## Test results
 

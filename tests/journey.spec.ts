@@ -30,16 +30,22 @@ async function begin(page: Page, idea: string) {
   await button(page, "Add to chapter").click();
   await expect(page.locator(".panel-hit")).toHaveCount(6);
 }
+/** Opens Draw or Edit: a side panel on a computer, a sheet on a phone. */
+async function panel(page: Page, name: "Draw" | "Edit", phone = false) {
+  if (!phone) { await page.getByRole("tab", { name }).click(); return; }
+  await button(page, "Done").filter({ visible: true }).first().click();
+  await page.getByRole("toolbar", { name: "Picture" }).getByRole("button", { name }).click();
+}
 /** Draws everything that is described and still empty. */
-async function drawAll(page: Page) {
-  await page.getByRole("tab", { name: "Draw" }).click();
+async function drawAll(page: Page, phone = false) {
+  if (phone) await button(page, "Draw all").click(); else await panel(page, "Draw");
   await button(page, /^Draw \d+ pictures$/).click();
   await expect(page.locator(".panel-hit img")).toHaveCount(6, { timeout: 25000 });
   await saved(page);
 }
 
 for (const phone of [false, true]) test.describe(phone ? "on a phone" : "on a computer", () => {
-  if (phone) test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  if (phone) test.use({ viewport: { width: 390, height: 640 }, isMobile: true, hasTouch: true });
   test("one sentence becomes a published chapter, and it is still there afterwards", async ({ page }, info) => {
     test.setTimeout(90000);
     const shot = (name: string) => page.screenshot({ path: info.outputPath(name + ".png") });
@@ -75,12 +81,13 @@ for (const phone of [false, true]) test.describe(phone ? "on a phone" : "on a co
 
     // 7. Pictures arrive, unapproved
     await go(page, "Chapter");
-    await drawAll(page);
+    await drawAll(page, phone);
     await expect(item(page, /approved$/)).toHaveCount(0);
     await shot("drawn");
 
     // 8. Revise, reject, accept
     await item(page, /^Picture 2/).click({ position: { x: 14, y: 40 } });
+    if (phone) await page.getByRole("toolbar", { name: "Picture" }).getByRole("button", { name: "Draw" }).click();
     const takes = page.locator(".takes li"), take = (n: number) => page.locator(`.takes li[data-take="Take ${n}"]`);
     await expect(takes).toHaveCount(1);
     await take(1).getByRole("button", { name: "Change it" }).click();
@@ -100,12 +107,15 @@ for (const phone of [false, true]) test.describe(phone ? "on a phone" : "on a co
     await shot("revised");
 
     // 9. Layout and words, apart from the artwork
-    await page.getByRole("tab", { name: "Edit" }).click();
+    await panel(page, "Edit", phone);
     await page.getByLabel("Space above", { exact: true }).fill("220"); await page.getByLabel("Space above", { exact: true }).press("Enter");
-    if (phone) await page.getByRole("tab", { name: "Edit" }).click();
-    await page.locator(".letter-hit").filter({ visible: true }).first().dblclick();
+    if (phone) await button(page, "Done").first().click();
+    await page.locator(".letter-hit").filter({ visible: true }).first()[phone ? "click" : "dblclick"]();
+    if (phone) await page.getByRole("toolbar", { name: "Lettering" }).getByRole("button", { name: "Write" }).click();
     await page.getByLabel("Lettering text").fill("One last memory."); await page.keyboard.press("Escape");
     await saved(page);
+    // While something is picked its actions stand in for the tabs, until Done
+    if (phone) await button(page, "Done").click();
 
     // 10. As a reader, on a phone-sized page with nothing around it
     await go(page, "Read");
