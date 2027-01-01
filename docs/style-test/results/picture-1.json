@@ -1,0 +1,27 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/generations",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "A character picture of one original man, for other artists to work from.\n\nGenzo is a wandering samurai in his late 40s: lean, tired, weathered, with a long narrow face and deep-set eyes. Short, rough-cut dark hair going grey, grey stubble. An old burn scar covers the back of his right hand. He wears a faded rust-coloured robe, mended many times, over dark trousers. One sword at his left hip, its handle wrapped in a worn strip of a child's blue cloth.\n\nShow him twice, side by side: on the left, his whole body, standing and facing us, arms relaxed, the burned hand clearly visible. On the right, a close view of his head and shoulders, turned slightly to one side. He looks calm.\n\nSimple, clear, neutral drawing with even light and a plain pale background. No words, labels or borders.",
+  "seconds": 31.4,
+  "attached": [],
+  "usage": {
+    "input_tokens": 190,
+    "input_tokens_details": {
+      "image_tokens": 0,
+      "text_tokens": 190
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 1562
+  },
+  "created": 1798819611
+}
