@@ -1,6 +1,6 @@
 # House styles: first four
 
-**Status: one test picture made for each style (pictures 13 to 16). Waiting for founder review.**
+**Status: the first three styles (pictures 13 to 15) were rejected by the founder: they don't look like any known type of anime. Replacements are 17 to 19 at the bottom, ready but not made. Painterly and cinematic (picture 16) is still in the running.**
 
 Decision: build our own styles instead of chasing an exact match to an existing series. No series, artist or character names go into any prompt, and no one else's artwork is attached.
 
@@ -146,4 +146,114 @@ The attached picture shows only WHO he is: a worn-out man in his late 40s with a
 Style: painterly, cinematic adventure illustration, like finished concept art for an animated film. Forms are built from confident, visible brush strokes and clear planes of light and shadow, with almost no outlines; only a few thin, dark accents around the eyes, hands and hair. His face is simplified and appealing, painted in a few clean planes, not realistic and not a photo, and still clearly a man in his late 40s. Cloth is painted in broad, angular strokes with crisp edges where the light hits. Rich, natural colour: low golden-orange sun against blue-violet shadows, with a bright rim of light along his hair, shoulders and hands. Large, sculpted clouds fill the sky, and the grass is painted in loose, lively strokes. Sharp detail on his face, hands and the blue cloth; everything further away becomes softer and simpler. Deep sense of distance and wind.
 
 No words, speech bubbles, signatures or borders.
+```
+
+# Replacement set: recognisable anime looks
+
+Each one aims at a familiar type of anime, not a named series. The moment now shows his whole face, because anime is recognised mostly by the eyes and face.
+
+Extra check: someone who watches anime says "that's anime" straight away, and can name the type but not one series.
+
+Cost: about $0.055 each, **about $0.17 for all three**.
+
+## Modern dark action anime
+**Best for:** Action, revenge, supernatural battles  
+**Familiar from:** Recent big-budget TV action series
+
+| Ingredient | Recipe |
+|---|---|
+| Lines | Thin, sharp, clean dark lines |
+| Eyes | Sharp, with a bright, detailed iris |
+| Shading | Flat colour with one hard shadow |
+| Colour | Night blues with one glowing accent |
+| Background | Detailed and painted, slightly blurred |
+| Finish | Glow, drifting embers, strong contrast |
+
+### 17. Modern dark action anime: test picture
+**Attached:** picture 12
+
+```text
+Draw one tall, full-colour picture that looks exactly like a still frame from a Japanese anime. One single picture, not a page of panels.
+
+Genzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.
+
+He kneels in tall grass, seen from the waist up, turned slightly to one side. He holds a worn strip of a child's blue cloth against his chest with both hands, the burn scar visible on the back of his right hand. He has just lifted his head and looks past us into the distance, so his whole face and both eyes are clearly visible. The handle of his closed sword shows in the grass beside him.
+
+We should feel that he kept his rule and it broke him. Show it in his eyes and hands. No tears. Keep it quiet and simple.
+
+The attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black hair with grey streaks, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.
+
+The character must be drawn the way anime characters are: simplified anime face and proportions, large clear eyes, tiny nose, small simple mouth, hair in clean shaped clumps and flat cel shading. Not realistic, not semi-realistic, not a textured illustration. Show his age with the beard, the grey in his hair, slightly hollow cheeks and one line under each eye.
+
+Anime look: a recent, big-budget TV action anime at night. Thin, sharp, clean, dark lines with slight changes in thickness. Sharp, angular eyes with a strong upper lid and a bright, layered iris that catches the light. Flat cel colour with one crisp, hard-edged shadow and small, clean highlights in the hair. Cool night blues and deep purple, with the rust robe muted by moonlight and one warm ember-orange glow lighting the edge of his face. Detailed painted background, slightly out of focus. Digital film finish: soft glow around the lights, a few drifting embers, strong contrast.
+
+No words, subtitles, logos, signatures or borders.
+```
+
+## Modern romance and drama anime
+**Best for:** Romance, school stories, family drama  
+**Familiar from:** Recent emotional anime films
+
+| Ingredient | Recipe |
+|---|---|
+| Lines | Very thin, soft brown lines |
+| Eyes | Large and glossy, with many reflections |
+| Shading | Soft-edged, light shadows |
+| Colour | Clear, bright and fresh |
+| Background | Extremely detailed sky and light |
+| Finish | Lens flare, sparkle, soft blur |
+
+### 18. Modern romance and drama anime: test picture
+**Attached:** picture 12
+
+```text
+Draw one tall, full-colour picture that looks exactly like a still frame from a Japanese anime. One single picture, not a page of panels.
+
+Genzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.
+
+He kneels in tall grass, seen from the waist up, turned slightly to one side. He holds a worn strip of a child's blue cloth against his chest with both hands, the burn scar visible on the back of his right hand. He has just lifted his head and looks past us into the distance, so his whole face and both eyes are clearly visible. The handle of his closed sword shows in the grass beside him.
+
+We should feel that he kept his rule and it broke him. Show it in his eyes and hands. No tears. Keep it quiet and simple.
+
+The attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black hair with grey streaks, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.
+
+The character must be drawn the way anime characters are: simplified anime face and proportions, large clear eyes, tiny nose, small simple mouth, hair in clean shaped clumps and flat cel shading. Not realistic, not semi-realistic, not a textured illustration. Show his age with the beard, the grey in his hair, slightly hollow cheeks and one line under each eye.
+
+Anime look: a recent, emotional romance-drama anime film. Very thin, soft, dark brown lines. Large, glossy, beautiful eyes with layered colour, several small reflections and fine lashes. Smooth, clean skin with flat colour, light soft-edged shadows and a faint warm blush. Clear, bright, fresh colour: brilliant blue and pink evening sky, sunlit green grass. Extremely detailed, luminous background with towering clouds and sharp beams of light. Digital film finish: gentle lens flare, sparkling light in the grass, soft blur in the distance.
+
+No words, subtitles, logos, signatures or borders.
+```
+
+## Retro 1990s anime
+**Best for:** Samurai, fantasy, sci-fi, mystery  
+**Familiar from:** Hand-painted TV and video anime of the 1990s
+
+| Ingredient | Recipe |
+|---|---|
+| Lines | Inked by hand, slightly uneven, solid black |
+| Eyes | Tall and angular, with bold, simple highlights |
+| Shading | Two flat tones, large shadow shapes |
+| Colour | Warm, slightly faded |
+| Background | Hand-painted poster colour |
+| Finish | Film grain, soft focus |
+
+### 19. Retro 1990s anime: test picture
+**Attached:** picture 12
+
+```text
+Draw one tall, full-colour picture that looks exactly like a still frame from a Japanese anime. One single picture, not a page of panels.
+
+Genzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.
+
+He kneels in tall grass, seen from the waist up, turned slightly to one side. He holds a worn strip of a child's blue cloth against his chest with both hands, the burn scar visible on the back of his right hand. He has just lifted his head and looks past us into the distance, so his whole face and both eyes are clearly visible. The handle of his closed sword shows in the grass beside him.
+
+We should feel that he kept his rule and it broke him. Show it in his eyes and hands. No tears. Keep it quiet and simple.
+
+The attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black hair with grey streaks, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.
+
+The character must be drawn the way anime characters are: simplified anime face and proportions, large clear eyes, tiny nose, small simple mouth, hair in clean shaped clumps and flat cel shading. Not realistic, not semi-realistic, not a textured illustration. Show his age with the beard, the grey in his hair, slightly hollow cheeks and one line under each eye.
+
+Anime look: a hand-painted 1990s anime, drawn on clear sheets and filmed on a camera. Slightly uneven, hand-inked solid black lines. 1990s face: a long, sharp jaw and pointed chin, tall angular eyes with thick upper lids and one or two bold, simple white highlights, and a sharp triangular nose shadow. Big, voluminous hair clumps with hard, blocky shine. Two flat paint tones only, light and shadow, with large, clear shadow shapes. Warm, slightly faded colours and a dusky orange and purple sky. Hand-painted poster-colour background, softer than the character. Visible film grain, slight soft focus and a faint glow around the light.
+
+No words, subtitles, logos, signatures or borders.
 ```

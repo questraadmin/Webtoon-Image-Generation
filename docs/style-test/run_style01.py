@@ -24,13 +24,13 @@ def prompt(n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('picture', type=int, choices=range(1, 17))
+    ap.add_argument('picture', type=int, choices=range(1, 20))
     ap.add_argument('--winner', type=int, choices=(2, 3, 4), help='needed for pictures 5 and 6')
     ap.add_argument('--send', action='store_true', help='make the PAID request')
     a = ap.parse_args()
     if a.picture in (5, 6) and not a.winner:
         ap.error('pictures 5 and 6 need --winner')
-    base = {8: 7, 9: 7, 10: 8, 13: 12, 14: 12, 15: 12, 16: 12}.get(a.picture, 1)
+    base = {8: 7, 9: 7, 10: 8, 13: 12, 14: 12, 15: 12, 16: 12, 17: 12, 18: 12, 19: 12}.get(a.picture, 1)
     refs = [] if a.picture == 1 else [OUT / f'picture-{base}.png']
     if a.picture == 12:
         refs = [OUT / 'picture-11.png', OUT / 'picture-10.png']
