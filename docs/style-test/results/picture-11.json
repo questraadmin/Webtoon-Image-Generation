@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw the man in the attached picture as a manga character, in full colour. He must be clearly recognisable as this same man at this same age. Change how he is drawn, not who he is.\n\nKeep his likeness closely: the long, weathered face with strong, wide cheekbones and a firm, squared chin; deep-set, tired, slightly drooping eyes with bags under them; straight, heavy brows; a long, straight nose; the full grey-flecked moustache and short beard; the lines across his forehead and beside his mouth. Keep his hair exactly as short as in the picture: choppy, swept back off his forehead, dark with grey running through it. No long fringe and no hair over his eyes. He is in his late 40s, and looks it. Calm, worn and dignified, not angry and not a young hero.\n\nKeep his clothes: the faded rust robe with its rough stitched patches, including the one on his right shoulder, the grey cloth belt, dark trousers, wrapped shins, straw sandals, the sword at his left hip with worn blue cloth on its handle, and the burn scar on the back of his right hand.\n\nLayout: the same as the attached picture. His whole body on the left, a large close view of his head and shoulders on the right. Let him stand naturally, with his weight on one leg and his shoulders slightly slumped.\n\nHow it is drawn: hand-drawn manga, not realistic and not painted. Turn each feature of his face into a few simple, sharp pen strokes, and leave clean, open skin between them. Slightly exaggerated, angular shapes and large, bony, expressive hands. Loose, rough, uneven pen lines that change quickly from thin to thick, looser and messier in the clothes, with short hatching at the shadow edges. Big solid black shapes in the deepest folds and under the chin.\n\nColour: bold, quick, flat shapes with hard edges. Warm skin with one or two clear blocks of darker, orange-brown shadow. Strong blood-rust robe. A few sharp streaks of deep teal and violet light inside the black shadows.\n\nPlain off-white background. No words, labels or borders.",
+  "seconds": 39.3,
+  "attached": [
+    {
+      "name": "picture-1.png",
+      "sha256": "48ee28b79bba2a7069ec2e5cb010077d721a1e21f25873f8c0c583a96d539baf"
+    }
+  ],
+  "usage": {
+    "input_tokens": 2003,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 467
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3375
+  },
+  "created": 1798820420
+}
