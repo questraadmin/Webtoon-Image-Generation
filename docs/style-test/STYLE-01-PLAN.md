@@ -261,3 +261,24 @@ Colour: bold, quick, flat shapes with hard edges. Warm skin with one or two clea
 
 Plain off-white background. No words, labels or borders.
 ```
+
+### 12. Genzo, sixth try: same man, far less realistic
+**Attached:** 1) picture 11 (who he is), 2) picture 10 (how he is drawn)
+
+Founder feedback on picture 11: getting there, but too realistic. Words alone have not held both the man and the style, so each of our own pictures gets one job.
+
+```text
+Draw one full-colour manga character picture, using the two attached pictures for different things.
+
+Image 1 shows WHO he is. Take only these from it: a worn-out man in his late 40s; a long face with wide cheekbones and a squared chin; short, choppy hair swept back off his forehead, black with grey streaks; a grey moustache and short beard; tired, drooping eyes; a patched rust robe, grey cloth belt, dark trousers, wrapped shins and straw sandals; a sword at his left hip with worn blue cloth on its handle; and a burn scar on the back of his right hand. Do not copy its realistic drawing, its shading, its fine lines or its stiff pose.
+
+Image 2 shows HOW to draw him. Match its simple, flat face shapes, clean skin, sharp eyes, bold black shadows, rough clothing lines and strong flat colour. Do not copy its younger face, long fringe, angry look, pose or background.
+
+His face must be a simple manga drawing, not a portrait. Draw the whole face with as few lines as possible. Eyes: a thick black upper lid, clear white and a small, simple iris. Nose: one short line and a small shadow. Mouth: one line. Show his age with only five marks: one line under each eye, one hollow in each cheek and one crease between his brows. Draw the moustache and beard as a few flat grey shapes with jagged edges, not separate hairs. Draw his hair as big, sharp clumps. Skin is one flat colour with one hard-edged shadow shape. No wrinkles, no skin texture, no soft shading and no realistic lips, nose or ears.
+
+Proportions are stylised: long limbs, narrow waist, sharp shoulders and large, bony hands. Simplify the robe to three patches and a few big, angular folds.
+
+Layout: on the left, his whole body, slouching with his weight on one leg, his head slightly lowered and his left hand resting on the sword; his burned right hand hangs open and is easy to see. On the right, a large close view of his head and shoulders, head slightly lowered, looking up at us. He looks quiet, tired and sad, with something dangerous underneath.
+
+Plain off-white background. No words, labels or borders.
+```
