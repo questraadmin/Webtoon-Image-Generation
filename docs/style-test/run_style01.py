@@ -23,7 +23,7 @@ def prompt(n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('picture', type=int, choices=range(1, 11))
+    ap.add_argument('picture', type=int, choices=range(1, 12))
     ap.add_argument('--winner', type=int, choices=(2, 3, 4), help='needed for pictures 5 and 6')
     ap.add_argument('--send', action='store_true', help='make the PAID request')
     a = ap.parse_args()

@@ -240,3 +240,24 @@ Background: one flat, deep teal colour with rough black ink splashes and brush m
 
 No words, title, logo or borders.
 ```
+
+### 11. Genzo, fifth try: back to the original man
+**Attached:** picture 1 (the original Genzo)
+
+Founder feedback on picture 10: that's not it; go back to the original picture and make the character from it. The redraws of redraws had made him younger, with longer hair. This starts from picture 1 again and uses the traits learned from the real covers.
+
+```text
+Draw the man in the attached picture as a manga character, in full colour. He must be clearly recognisable as this same man at this same age. Change how he is drawn, not who he is.
+
+Keep his likeness closely: the long, weathered face with strong, wide cheekbones and a firm, squared chin; deep-set, tired, slightly drooping eyes with bags under them; straight, heavy brows; a long, straight nose; the full grey-flecked moustache and short beard; the lines across his forehead and beside his mouth. Keep his hair exactly as short as in the picture: choppy, swept back off his forehead, dark with grey running through it. No long fringe and no hair over his eyes. He is in his late 40s, and looks it. Calm, worn and dignified, not angry and not a young hero.
+
+Keep his clothes: the faded rust robe with its rough stitched patches, including the one on his right shoulder, the grey cloth belt, dark trousers, wrapped shins, straw sandals, the sword at his left hip with worn blue cloth on its handle, and the burn scar on the back of his right hand.
+
+Layout: the same as the attached picture. His whole body on the left, a large close view of his head and shoulders on the right. Let him stand naturally, with his weight on one leg and his shoulders slightly slumped.
+
+How it is drawn: hand-drawn manga, not realistic and not painted. Turn each feature of his face into a few simple, sharp pen strokes, and leave clean, open skin between them. Slightly exaggerated, angular shapes and large, bony, expressive hands. Loose, rough, uneven pen lines that change quickly from thin to thick, looser and messier in the clothes, with short hatching at the shadow edges. Big solid black shapes in the deepest folds and under the chin.
+
+Colour: bold, quick, flat shapes with hard edges. Warm skin with one or two clear blocks of darker, orange-brown shadow. Strong blood-rust robe. A few sharp streaks of deep teal and violet light inside the black shadows.
+
+Plain off-white background. No words, labels or borders.
+```
