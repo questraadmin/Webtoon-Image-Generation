@@ -183,3 +183,18 @@ Colour: flat colour with one hard-edged layer of shadow. Cold, dim light from on
 
 Plain pale grey background. No words, labels or borders.
 ```
+
+### 8. Genzo, second try: face and lines only
+**Attached:** picture 7 (Genzo redrawn in the style)
+
+Picture 7 still read as a gritty, realistic samurai comic. This changes only the face and the line work. Colour stays the same on purpose, so we can see what made the difference.
+
+```text
+Redraw the attached character picture. Change only two things: how his face is drawn, and the line work. Keep everything else the same: the layout, his pose, hair shape, grey streaks, burned right hand, robe, patches, sword, colours, light direction and plain grey background.
+
+Face: draw it as a modern Japanese TV anime face, not a realistic one. Smooth, clean skin with almost no lines. A slim face with a sharp, pointed jaw. Larger, sharper eyes with a strong dark upper lid line, a small simple iris and heavy, tired lower lids. A small, simple nose shown with only one or two marks. A short, thin line for the mouth. He is still a tired man in his 40s: show that only with one line under each eye, slightly hollow cheeks and the grey in his hair. Draw his stubble as a light flat grey tone along the jaw, not as separate hairs. No wrinkles on the forehead and no folds on the neck.
+
+Line work: thin, loose, quick pen lines instead of thick, heavy outlines. Lines taper, wobble slightly and sometimes break or overshoot, like a fast, confident sketch. Use far fewer lines inside the clothes. Keep solid black only in the hair, the inside of the collar and a few of the deepest folds; replace the other black shapes with the flat shadow colour.
+
+No words, labels or borders.
+```

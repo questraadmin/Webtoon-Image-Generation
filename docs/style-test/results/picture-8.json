@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Redraw the attached character picture. Change only two things: how his face is drawn, and the line work. Keep everything else the same: the layout, his pose, hair shape, grey streaks, burned right hand, robe, patches, sword, colours, light direction and plain grey background.\n\nFace: draw it as a modern Japanese TV anime face, not a realistic one. Smooth, clean skin with almost no lines. A slim face with a sharp, pointed jaw. Larger, sharper eyes with a strong dark upper lid line, a small simple iris and heavy, tired lower lids. A small, simple nose shown with only one or two marks. A short, thin line for the mouth. He is still a tired man in his 40s: show that only with one line under each eye, slightly hollow cheeks and the grey in his hair. Draw his stubble as a light flat grey tone along the jaw, not as separate hairs. No wrinkles on the forehead and no folds on the neck.\n\nLine work: thin, loose, quick pen lines instead of thick, heavy outlines. Lines taper, wobble slightly and sometimes break or overshoot, like a fast, confident sketch. Use far fewer lines inside the clothes. Keep solid black only in the hair, the inside of the collar and a few of the deepest folds; replace the other black shapes with the flat shadow colour.\n\nNo words, labels or borders.",
+  "seconds": 36.5,
+  "attached": [
+    {
+      "name": "picture-7.png",
+      "sha256": "2e5f7539ca49c3091e3676a9ab2edef2b394275c4c24b6fe3c6f1d8ab9c180a4"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1841,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 305
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3213
+  },
+  "created": 1798819802
+}
