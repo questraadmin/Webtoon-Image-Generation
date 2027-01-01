@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw one tall, full-colour picture for a vertical-scroll comic. One single picture, not a page of panels.\n\nGenzo's one rule is that he never draws his sword in anger. The man who killed his son is gone, and Genzo let him go.\n\nHe kneels in tall grass, seen from the front and slightly to one side, from close enough to read his face, with open sky above him. His closed sword lies in the grass beside him. He holds a worn strip of a child's blue cloth in both hands, and his head is bowed over it. The burn scar on the back of his right hand is visible.\n\nWe should feel that he kept his rule and it broke him. Show it through his face, his hands and the empty space around him. Keep it quiet and simple.\n\nThe attached picture shows only WHO he is: a worn-out man in his late 40s with a long face, short choppy black and grey hair, a grey moustache and short beard, tired eyes, a patched rust robe, a grey cloth belt and the burn scar. Do not copy its drawing style, pose, colours or background.\n\nStyle: painterly, cinematic adventure illustration, like finished concept art for an animated film. Forms are built from confident, visible brush strokes and clear planes of light and shadow, with almost no outlines; only a few thin, dark accents around the eyes, hands and hair. His face is simplified and appealing, painted in a few clean planes, not realistic and not a photo, and still clearly a man in his late 40s. Cloth is painted in broad, angular strokes with crisp edges where the light hits. Rich, natural colour: low golden-orange sun against blue-violet shadows, with a bright rim of light along his hair, shoulders and hands. Large, sculpted clouds fill the sky, and the grass is painted in loose, lively strokes. Sharp detail on his face, hands and the blue cloth; everything further away becomes softer and simpler. Deep sense of distance and wind.\n\nNo words, speech bubbles, signatures or borders.",
+  "seconds": 38.6,
+  "attached": [
+    {
+      "name": "picture-12.png",
+      "sha256": "074e755c6556564b1accc73d7af66f2a6554c6ce9bd933fffa3b05b95a83b273"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1977,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 441
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3349
+  },
+  "created": 1798821678
+}
