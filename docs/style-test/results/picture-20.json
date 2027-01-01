@@ -1,0 +1,36 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Draw one tall, full-colour picture of a completely new, original character, in the same drawing style as the two attached images.\n\nThe attached images are ONLY for drawing style. Match how they are drawn: the thin, sharp line work and how it changes in thickness; how eyes, noses, mouths and jaws are simplified; how hair is broken into clumps; how large and expressive the hands are; the flat cel colour, hard-edged shadows and highlights; the level of contrast and detail. Do not include any person, face, hairstyle, hair colour, costume, glasses, blindfold, face marking, weapon, symbol, lettering or background design from them. Do not copy their poses.\n\nThe new character is Genzo, a wandering samurai in his late 40s. He is lean, with a long, narrow, tired face, hollow cheeks and one line under each eye. Short, rough-cut black hair with clear grey streaks, and a short grey beard and moustache. An old burn scar covers the back of his right hand. He wears a faded, patched rust-coloured robe with a grey cloth belt over dark trousers. One sword hangs at his left hip, its handle wrapped in a worn strip of a child's blue cloth.\n\nThe moment: he has just come face to face with the man who killed his son. His one rule is that he never draws his sword in anger. Seen from the thighs up, from a slightly low angle. His burned right hand grips the handle of the sheathed sword and has stopped there, fingers tense, close to us. His head is slightly lowered and both eyes are clearly visible, looking straight at us. We should feel rage and grief, barely held in.\n\nBackground: tall grass in the wind under a dark, cloudy evening sky, simple and slightly out of focus.\n\nNo words, title, logo, signature or borders.",
+  "seconds": 41.4,
+  "attached": [
+    {
+      "name": "style-v3.png",
+      "sha256": "76a06252302f3409232c928b4ef73ca9fb30e58f59d4b47880b094c28494e6f2"
+    },
+    {
+      "name": "style-v2.png",
+      "sha256": "7ee7b1f190276a3dd66f670d107fcb3f4db7cb8a1d880c08ddaaf066ad90cb99"
+    }
+  ],
+  "usage": {
+    "input_tokens": 2168,
+    "input_tokens_details": {
+      "image_tokens": 1760,
+      "text_tokens": 408
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3540
+  },
+  "created": 1798823557
+}

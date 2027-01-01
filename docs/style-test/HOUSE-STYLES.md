@@ -259,3 +259,24 @@ Anime look: a hand-painted 1990s anime, drawn on clear sheets and filmed on a ca
 
 No words, subtitles, logos, signatures or borders.
 ```
+
+# Direct style reference test
+
+Founder decision: attach real images from the series as the style reference, to see how close that gets. **Private test only.** The references are someone else's copyrighted artwork and we hold no permission, so they are not stored in this project, and the result must not be published or used as a house style reference without legal advice.
+
+### 20. Genzo with real anime art as the style reference
+**Attached:** two official promotional images (title lettering cropped out), for style only. No Genzo picture is attached.
+
+```text
+Draw one tall, full-colour picture of a completely new, original character, in the same drawing style as the two attached images.
+
+The attached images are ONLY for drawing style. Match how they are drawn: the thin, sharp line work and how it changes in thickness; how eyes, noses, mouths and jaws are simplified; how hair is broken into clumps; how large and expressive the hands are; the flat cel colour, hard-edged shadows and highlights; the level of contrast and detail. Do not include any person, face, hairstyle, hair colour, costume, glasses, blindfold, face marking, weapon, symbol, lettering or background design from them. Do not copy their poses.
+
+The new character is Genzo, a wandering samurai in his late 40s. He is lean, with a long, narrow, tired face, hollow cheeks and one line under each eye. Short, rough-cut black hair with clear grey streaks, and a short grey beard and moustache. An old burn scar covers the back of his right hand. He wears a faded, patched rust-coloured robe with a grey cloth belt over dark trousers. One sword hangs at his left hip, its handle wrapped in a worn strip of a child's blue cloth.
+
+The moment: he has just come face to face with the man who killed his son. His one rule is that he never draws his sword in anger. Seen from the thighs up, from a slightly low angle. His burned right hand grips the handle of the sheathed sword and has stopped there, fingers tense, close to us. His head is slightly lowered and both eyes are clearly visible, looking straight at us. We should feel rage and grief, barely held in.
+
+Background: tall grass in the wind under a dark, cloudy evening sky, simple and slightly out of focus.
+
+No words, title, logo, signature or borders.
+```
