@@ -1,6 +1,8 @@
 # House styles: first four
 
-**Status: the first three styles (pictures 13 to 15) were rejected by the founder: they don't look like any known type of anime. Replacements are 17 to 19 at the bottom, made and waiting for founder review. Painterly and cinematic (picture 16) is still in the running.**
+**All Genzo pictures were deleted at the founder’s request. The prompts and request records are kept.**
+
+**Earlier status: the first three styles (pictures 13 to 15) were rejected by the founder: they don't look like any known type of anime. Replacements are 17 to 19 at the bottom, made and waiting for founder review. Painterly and cinematic (picture 16) is still in the running.**
 
 Decision: build our own styles instead of chasing an exact match to an existing series. No series, artist or character names go into any prompt, and no one else's artwork is attached.
 

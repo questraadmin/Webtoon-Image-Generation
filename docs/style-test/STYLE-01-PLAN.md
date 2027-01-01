@@ -1,6 +1,8 @@
 # Style 01: dark, rough supernatural-action look
 
-**Status: draft for approval. Nothing has been generated and no money has been spent.**
+**All Genzo pictures were deleted at the founder’s request. The prompts and request records are kept.**
+
+**Earlier status: draft for approval. Nothing has been generated and no money has been spent.**
 
 Starting influence: *Jujutsu Kaisen* (manga by Gege Akutami, anime by MAPPA). No names, characters, costumes, symbols or images from it go into any prompt or request.
 
