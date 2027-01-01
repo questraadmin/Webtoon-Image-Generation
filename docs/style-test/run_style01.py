@@ -23,14 +23,14 @@ def prompt(n):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('picture', type=int, choices=range(1, 7))
+    ap.add_argument('picture', type=int, choices=range(1, 8))
     ap.add_argument('--winner', type=int, choices=(2, 3, 4), help='needed for pictures 5 and 6')
     ap.add_argument('--send', action='store_true', help='make the PAID request')
     a = ap.parse_args()
-    if a.picture >= 5 and not a.winner:
+    if a.picture in (5, 6) and not a.winner:
         ap.error('pictures 5 and 6 need --winner')
     refs = [] if a.picture == 1 else [OUT / 'picture-1.png']
-    if a.picture >= 5:
+    if a.picture in (5, 6):
         refs.append(OUT / f'picture-{a.winner}.png')
     data = {**SETTINGS, 'prompt': prompt(a.picture)}
     url = 'https://api.openai.com/v1/images/' + ('edits' if refs else 'generations')

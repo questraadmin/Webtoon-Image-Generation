@@ -1,0 +1,32 @@
+{
+  "endpoint": "https://api.openai.com/v1/images/edits",
+  "settings": {
+    "model": "gpt-image-2.6-sunburst",
+    "quality": "high",
+    "size": "1024x1536",
+    "output_format": "png",
+    "n": 1
+  },
+  "prompt": "Redraw this man as a character in a dark supernatural-action manga. Make a character picture: on the left, his whole body, standing and facing us, with the burned right hand clearly visible; on the right, a close view of his head and shoulders, turned slightly to one side.\n\nKeep who he is: a lean, tired samurai in his late 40s with a long narrow face, deep-set eyes, short rough-cut dark hair going grey, grey stubble, an old burn scar across the back of his right hand, a rust-coloured robe over dark trousers, and one sword at his left hip with worn blue cloth wrapped around its handle. Simplify his robe to two or three patches and a few torn edges.\n\nDo not keep the realistic drawing style of the attached picture. Change it completely. This must look hand-drawn, not like a photo or a detailed painting.\n\nLine: loose, scratchy ink lines that look drawn fast by hand, uneven in thickness, some left broken or open. Large solid blacks in the hair, trousers and deepest folds. Rough short hatching only in the heaviest shadows. Very few lines on the face: a sharp, angular jaw, strong brows and narrow, intense eyes. Simplified shapes and a strong, easy-to-read outline.\n\nColour: flat colour with one hard-edged layer of shadow. Cold, dim light from one side leaves part of his face in darkness. Muted, almost drained colour, except the rust of his robe.\n\nPlain pale grey background. No words, labels or borders.",
+  "seconds": 33.0,
+  "attached": [
+    {
+      "name": "picture-1.png",
+      "sha256": "48ee28b79bba2a7069ec2e5cb010077d721a1e21f25873f8c0c583a96d539baf"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1869,
+    "input_tokens_details": {
+      "image_tokens": 1536,
+      "text_tokens": 333
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+      "image_tokens": 1372,
+      "text_tokens": 0
+    },
+    "total_tokens": 3241
+  },
+  "created": 1798819712
+}

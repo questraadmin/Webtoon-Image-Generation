@@ -164,3 +164,22 @@ Image 1 shows who Genzo is. Keep his face, hair, burned hand, robe and sword the
 
 Image 2 is an earlier picture from this same story. Match its drawing style: its line, colour, shadows, light and amount of detail. Do not copy its pose, framing or moment.
 ```
+
+### 7. Genzo redrawn in the style
+**Attached:** Genzo’s character picture
+
+Added after picture 1 came out too realistic. Replaces the three-version comparison (2 to 4) unless the style misses.
+
+```text
+Redraw this man as a character in a dark supernatural-action manga. Make a character picture: on the left, his whole body, standing and facing us, with the burned right hand clearly visible; on the right, a close view of his head and shoulders, turned slightly to one side.
+
+Keep who he is: a lean, tired samurai in his late 40s with a long narrow face, deep-set eyes, short rough-cut dark hair going grey, grey stubble, an old burn scar across the back of his right hand, a rust-coloured robe over dark trousers, and one sword at his left hip with worn blue cloth wrapped around its handle. Simplify his robe to two or three patches and a few torn edges.
+
+Do not keep the realistic drawing style of the attached picture. Change it completely. This must look hand-drawn, not like a photo or a detailed painting.
+
+Line: loose, scratchy ink lines that look drawn fast by hand, uneven in thickness, some left broken or open. Large solid blacks in the hair, trousers and deepest folds. Rough short hatching only in the heaviest shadows. Very few lines on the face: a sharp, angular jaw, strong brows and narrow, intense eyes. Simplified shapes and a strong, easy-to-read outline.
+
+Colour: flat colour with one hard-edged layer of shadow. Cold, dim light from one side leaves part of his face in darkness. Muted, almost drained colour, except the rust of his robe.
+
+Plain pale grey background. No words, labels or borders.
+```
